@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="Document Intelligence Platform">
+
+    <title>Document Intelligence</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="background">
+        <div class="glow glow-one"></div>
+        <div class="glow glow-two"></div>
+        <div class="grid"></div>
+    </div>
+
+
+    <!-- =====================================================
+         AUTHENTICATED APP
+    ====================================================== -->
+
+    <main id="appView" class="app-view hidden">
+
+        <header class="topbar">
+
+            <a href="/" class="brand">
+                <div class="brand-icon">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+
+                <div>
+                    <strong>Document<span>AI</span></strong>
+                    <small>INTELLIGENCE PLATFORM</small>
+                </div>
+            </a>
+
+
+            <div class="topbar-actions">
+
+                <div class="status">
+                    <span class="status-dot"></span>
+                    System Ready
+                </div>
+
+                <button id="logoutButton" class="button button-secondary button-small">
+                    Logout
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <section class="dashboard">
+
+            <div class="dashboard-content">
+
+                <div class="dashboard-label">
+                    <span class="pulse"></span>
+                    DOCUMENT INTELLIGENCE
+                </div>
+
+                <h1>
+                    Turn documents into
+                    <span>intelligence.</span>
+                </h1>
+
+                <p class="dashboard-description">
+                    Extract knowledge, understand structure, and build
+                    intelligent workflows from your documents.
+                </p>
+
+
+                <div class="feature-grid">
+
+                    <div class="feature-card">
+                        <div class="feature-icon">⌘</div>
+                        <h3>Smart Processing</h3>
+                        <p>
+                            Transform unstructured documents into
+                            AI-ready knowledge.
+                        </p>
+                    </div>
+
+                    <div class="feature-card">
+                        <div class="feature-icon">◈</div>
+                        <h3>Knowledge Retrieval</h3>
+                        <p>
+                            Retrieve relevant information with
+                            semantic and intelligent search.
+                        </p>
+                    </div>
+
+                    <div class="feature-card">
+                        <div class="feature-icon">✦</div>
+                        <h3>AI Workflows</h3>
+                        <p>
+                            Build intelligent pipelines powered by
+                            modern AI systems.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div class="dashboard-actions">
+
+                    <button class="button button-primary">
+                        Open Workspace
+                        <span>→</span>
+                    </button>
+
+                    <button id="sessionsButton" class="button button-secondary">
+                        Manage Sessions
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================================
+             SESSIONS PANEL
+        ====================================================== -->
+
+        <section id="sessionsPanel" class="sessions-panel hidden">
+
+            <div class="panel">
+
+                <div class="panel-header">
+
+                    <div>
+                        <span class="eyebrow">SECURITY</span>
+                        <h2>Active Sessions</h2>
+                    </div>
+
+                    <button id="closeSessionsButton" class="icon-button" aria-label="Close">
+                        ×
+                    </button>
+
+                </div>
+
+
+                <div id="sessionsList" class="sessions-list">
+
+                    <div class="empty-state">
+                        Loading sessions...
+                    </div>
+
+                </div>
+
+
+                <div class="panel-footer">
+
+                    <button id="logoutAllButton" class="button button-danger">
+                        Logout from all devices
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+
+    <!-- =====================================================
+         AUTH VIEW
+    ====================================================== -->
+
+    <main id="authView" class="auth-view">
+
+        <!-- LEFT SIDE -->
+
+        <section class="hero">
+
+            <div class="hero-content">
+
+                <div class="brand">
+
+                    <div class="brand-icon">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                    <div>
+                        <strong>Document<span>AI</span></strong>
+                        <small>INTELLIGENCE PLATFORM</small>
+                    </div>
+
+                </div>
+
+
+                <div class="hero-text">
+
+                    <div class="eyebrow">
+                        <span class="pulse"></span>
+                        AI-POWERED DOCUMENT INTELLIGENCE
+                    </div>
+
+                    <h1>
+                        Your documents,
+                        <br>
+                        <span>understood.</span>
+                    </h1>
+
+                    <p>
+                        Transform complex documents into structured
+                        knowledge and intelligent insights.
+                    </p>
+
+                </div>
+
+
+                <div class="hero-stats">
+
+                    <div>
+                        <strong>AI</strong>
+                        <span>Powered</span>
+                    </div>
+
+                    <div>
+                        <strong>RAG</strong>
+                        <span>Ready</span>
+                    </div>
+
+                    <div>
+                        <strong>KG</strong>
+                        <span>Connected</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="hero-decoration">
+
+                <div class="document-card document-card-one">
+                    <div class="card-line large"></div>
+                    <div class="card-line"></div>
+                    <div class="card-line short"></div>
+                </div>
+
+                <div class="document-card document-card-two">
+                    <div class="card-line large"></div>
+                    <div class="card-line"></div>
+                    <div class="card-line"></div>
+                </div>
+
+                <div class="orbit orbit-one"></div>
+                <div class="orbit orbit-two"></div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- RIGHT SIDE -->
+
+        <section class="auth-panel">
+
+            <div class="auth-container">
+
+                <div class="auth-heading">
+
+                    <span id="formLabel" class="eyebrow">
+                        WELCOME BACK
+                    </span>
+
+                    <h2 id="formTitle">
+                        Sign in to continue
+                    </h2>
+
+                    <p id="formSubtitle">
+                        Access your intelligent document workspace.
+                    </p>
+
+                </div>
+
+
+                <!-- MESSAGE -->
+
+                <div id="message" class="message hidden"></div>
+
+
+                <!-- LOGIN FORM -->
+
+                <form id="loginForm" class="auth-form">
+
+                    <div class="input-group">
+
+                        <label for="loginEmail">
+                            Email address
+                        </label>
+
+                        <input id="loginEmail" name="username" type="email" placeholder="you@example.com" required
+                            autocomplete="email">
+
+                    </div>
+
+
+                    <div class="input-group">
+
+                        <div class="label-row">
+
+                            <label for="loginPassword">
+                                Password
+                            </label>
+
+                            <a href="#" class="forgot-link">
+                                Forgot password?
+                            </a>
+
+                        </div>
+
+                        <div class="password-wrapper">
+
+                            <input id="loginPassword" name="password" type="password" placeholder="Enter your password"
+                                required autocomplete="current-password">
+
+                            <button type="button" class="password-toggle" data-target="loginPassword">
+                                Show
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <button id="loginButton" type="submit" class="button button-primary button-full">
+                        <span>Sign in</span>
+                        <span class="button-arrow">→</span>
+                    </button>
+
+                </form>
+
+
+
+                <!-- REGISTER FORM -->
+
+                <form id="registerForm" class="auth-form hidden">
+
+                    <div class="input-group">
+
+                        <label for="registerName">
+                            Full name
+                        </label>
+
+                        <input id="registerName" name="name" type="text" placeholder="Your name" required
+                            autocomplete="name">
+
+                    </div>
+
+
+                    <div class="input-group">
+
+                        <label for="registerEmail">
+                            Email address
+                        </label>
+
+                        <input id="registerEmail" name="email" type="email" placeholder="you@example.com" required
+                            autocomplete="email">
+
+                    </div>
+
+
+                    <div class="input-group">
+
+                        <label for="registerPassword">
+                            Password
+                        </label>
+
+                        <div class="password-wrapper">
+
+                            <input id="registerPassword" name="password" type="password"
+                                placeholder="Create a secure password" required autocomplete="new-password">
+
+                            <button type="button" class="password-toggle" data-target="registerPassword">
+                                Show
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <button id="registerButton" type="submit" class="button button-primary button-full">
+                        <span>Create account</span>
+                        <span class="button-arrow">→</span>
+                    </button>
+
+                </form>
+
+
+                <div class="auth-switch">
+
+                    <span id="switchText">
+                        Don't have an account?
+                    </span>
+
+                    <button id="switchButton">
+                        Create one
+                    </button>
+
+                </div>
+
+
+                <div class="security-note">
+
+                    <span>◉</span>
+
+                    Secure authentication with
+                    encrypted credentials and JWT sessions.
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+
+    <script>
+        /*
+         * =========================================================
+         * API CONFIGURATION
+         *
+         * Because this HTML is served by FastAPI, relative URLs work:
+         * /auth/login
+         * /auth/register
+         * /auth/refresh
+         * etc.
+         * =========================================================
+         */
+
+        const API = "/auth";
+
+        const authView = document.getElementById("authView");
+        const appView = document.getElementById("appView");
+
+        const loginForm = document.getElementById("loginForm");
+        const registerForm = document.getElementById("registerForm");
+
+        const switchButton = document.getElementById("switchButton");
+        const switchText = document.getElementById("switchText");
+
+        const formLabel = document.getElementById("formLabel");
+        const formTitle = document.getElementById("formTitle");
+        const formSubtitle = document.getElementById("formSubtitle");
+
+        const message = document.getElementById("message");
+
+
+        // ---------------------------------------------------------
+        // TOKEN STORAGE
+        // ---------------------------------------------------------
+
+        function saveTokens(data) {
+            localStorage.setItem("access_token", data.access_token);
+            localStorage.setItem("refresh_token", data.refresh_token);
+        }
+
+
+        function clearTokens() {
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("refresh_token");
+        }
+
+
+        function getAccessToken() {
+            return localStorage.getItem("access_token");
+        }
+
+
+        // ---------------------------------------------------------
+        // MESSAGE
+        // ---------------------------------------------------------
+
+        function showMessage(text, type = "error") {
+
+            message.textContent = text;
+
+            message.className = `message ${type}`;
+
+            setTimeout(() => {
+                message.classList.add("hidden");
+            }, 5000);
+        }
+
+
+        // ---------------------------------------------------------
+        // VIEW
+        // ---------------------------------------------------------
+
+        function showApp() {
+            authView.classList.add("hidden");
+            appView.classList.remove("hidden");
+        }
+
+
+        function showAuth() {
+            appView.classList.add("hidden");
+            authView.classList.remove("hidden");
+        }
+
+
+        // ---------------------------------------------------------
+        // SWITCH LOGIN / REGISTER
+        // ---------------------------------------------------------
+
+        switchButton.addEventListener("click", () => {
+
+            const showingLogin =
+                !loginForm.classList.contains("hidden");
+
+            loginForm.classList.toggle("hidden");
+            registerForm.classList.toggle("hidden");
+
+            message.classList.add("hidden");
+
+
+            if (showingLogin) {
+
+                formLabel.textContent = "CREATE YOUR ACCOUNT";
+                formTitle.textContent = "Start building intelligence";
+                formSubtitle.textContent =
+                    "Create an account and access your document workspace.";
+
+                switchText.textContent =
+                    "Already have an account?";
+
+                switchButton.textContent = "Sign in";
+
+            } else {
+
+                formLabel.textContent = "WELCOME BACK";
+                formTitle.textContent = "Sign in to continue";
+                formSubtitle.textContent =
+                    "Access your intelligent document workspace.";
+
+                switchText.textContent =
+                    "Don't have an account?";
+
+                switchButton.textContent = "Create one";
+            }
+
+        });
+
+
+        // ---------------------------------------------------------
+        // LOGIN
+        //
+        // IMPORTANT:
+        // OAuth2PasswordRequestForm expects application/x-www-form-urlencoded
+        // and uses username + password.
+        // ---------------------------------------------------------
+
+        loginForm.addEventListener("submit", async (event) => {
+
+            event.preventDefault();
+
+            const button = document.getElementById("loginButton");
+            const email = document.getElementById("loginEmail").value;
+            const password = document.getElementById("loginPassword").value;
+
+            button.disabled = true;
+            button.querySelector("span").textContent = "Signing in...";
+
+
+            try {
+
+                const body = new URLSearchParams();
+
+                body.append("username", email);
+                body.append("password", password);
+
+
+                const response = await fetch(`${API}/login`, {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/x-www-form-urlencoded"
+                    },
+
+                    body
+                });
+
+
+                const data = await response.json();
+
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.detail || "Unable to sign in"
+                    );
+                }
+
+
+                saveTokens(data);
+
+                showApp();
+
+
+            } catch (error) {
+
+                showMessage(
+                    error.message || "Something went wrong"
+                );
+
+            } finally {
+
+                button.disabled = false;
+                button.querySelector("span").textContent = "Sign in";
+
+            }
+
+        });
+
+
+        // ---------------------------------------------------------
+        // REGISTER
+        // ---------------------------------------------------------
+
+        registerForm.addEventListener("submit", async (event) => {
+
+            event.preventDefault();
+
+            const button =
+                document.getElementById("registerButton");
+
+            button.disabled = true;
+            button.querySelector("span").textContent =
+                "Creating account...";
+
+
+            const payload = {
+                name:
+                    document.getElementById("registerName").value,
+
+                email:
+                    document.getElementById("registerEmail").value,
+
+                password:
+                    document.getElementById("registerPassword").value
+            };
+
+
+            try {
+
+                const response =
+                    await fetch(`${API}/register`, {
+
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify(payload)
+
+                    });
+
+
+                const data = await response.json();
+
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.detail ||
+                        "Unable to create account"
+                    );
+                }
+
+
+                showMessage(
+                    "Account created successfully. You can now sign in.",
+                    "success"
+                );
+
+
+                registerForm.reset();
+
+                setTimeout(() => {
+                    switchButton.click();
+                }, 700);
+
+
+            } catch (error) {
+
+                showMessage(
+                    error.message || "Something went wrong"
+                );
+
+            } finally {
+
+                button.disabled = false;
+
+                button.querySelector("span").textContent =
+                    "Create account";
+
+            }
+
+        });
+
+
+        // ---------------------------------------------------------
+        // PASSWORD TOGGLE
+        // ---------------------------------------------------------
+
+        document
+            .querySelectorAll(".password-toggle")
+            .forEach(button => {
+
+                button.addEventListener("click", () => {
+
+                    const input =
+                        document.getElementById(
+                            button.dataset.target
+                        );
+
+                    const isPassword =
+                        input.type === "password";
+
+                    input.type =
+                        isPassword ? "text" : "password";
+
+                    button.textContent =
+                        isPassword ? "Hide" : "Show";
+
+                });
+
+            });
+
+
+        // ---------------------------------------------------------
+        // LOGOUT
+        // ---------------------------------------------------------
+
+        document
+            .getElementById("logoutButton")
+            .addEventListener("click", async () => {
+
+                const refreshToken =
+                    localStorage.getItem("refresh_token");
+
+
+                try {
+
+                    if (refreshToken) {
+
+                        await fetch(`${API}/logout`, {
+
+                            method: "POST",
+
+                            headers: {
+                                "Content-Type":
+                                    "application/json"
+                            },
+
+                            body: JSON.stringify({
+                                refresh_token: refreshToken
+                            })
+
+                        });
+
+                    }
+
+                } finally {
+
+                    clearTokens();
+                    showAuth();
+
+                }
+
+            });
+
+
+        // ---------------------------------------------------------
+        // AUTHORIZED FETCH
+        // ---------------------------------------------------------
+
+        async function authorizedFetch(url, options = {}) {
+
+            const token = getAccessToken();
+
+            const headers = {
+                ...(options.headers || {}),
+                "Authorization": `Bearer ${token}`
+            };
+
+
+            let response = await fetch(url, {
+                ...options,
+                headers
+            });
+
+
+            /*
+             * Try refreshing the access token once if it expired.
+             */
+            if (response.status === 401) {
+
+                const refreshToken =
+                    localStorage.getItem("refresh_token");
+
+
+                if (!refreshToken) {
+                    clearTokens();
+                    showAuth();
+                    throw new Error("Session expired");
+                }
+
+
+                const refreshResponse =
+                    await fetch(`${API}/refresh`, {
+
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            refresh_token: refreshToken
+                        })
+
+                    });
+
+
+                if (!refreshResponse.ok) {
+
+                    clearTokens();
+                    showAuth();
+
+                    throw new Error("Session expired");
+                }
+
+
+                const tokens =
+                    await refreshResponse.json();
+
+                saveTokens(tokens);
+
+
+                response = await fetch(url, {
+
+                    ...options,
+
+                    headers: {
+                        ...(options.headers || {}),
+                        "Authorization":
+                            `Bearer ${tokens.access_token}`
+                    }
+
+                });
+
+            }
+
+
+            return response;
+
+        }
+
+
+        // ---------------------------------------------------------
+        // SESSIONS
+        // ---------------------------------------------------------
+
+        const sessionsPanel =
+            document.getElementById("sessionsPanel");
+
+        const sessionsList =
+            document.getElementById("sessionsList");
+
+
+        document
+            .getElementById("sessionsButton")
+            .addEventListener("click", async () => {
+
+                sessionsPanel.classList.remove("hidden");
+
+                sessionsList.innerHTML =
+                    `<div class="empty-state">
+                        Loading sessions...
+                    </div>`;
+
+
+                try {
+
+                    const response =
+                        await authorizedFetch(
+                            `${API}/sessions`
+                        );
+
+
+                    if (!response.ok) {
+                        throw new Error(
+                            "Unable to load sessions"
+                        );
+                    }
+
+
+                    const sessions =
+                        await response.json();
+
+
+                    if (!sessions.length) {
+
+                        sessionsList.innerHTML =
+                            `<div class="empty-state">
+                                No active sessions found.
+                            </div>`;
+
+                        return;
+                    }
+
+
+                    sessionsList.innerHTML =
+                        sessions.map(session => `
+
+                            <div class="session-item">
+
+                                <div class="session-info">
+
+                                    <strong>
+                                        ${session.is_current
+                                ? "Current Session"
+                                : "Active Session"}
+                                    </strong>
+
+                                    <span>
+                                        ${session.user_agent || "Unknown device"}
+                                    </span>
+
+                                    <small>
+                                        ${session.ip_address || "Unknown location"}
+                                    </small>
+
+                                </div>
+
+
+                                ${!session.is_current
+                                ? `
+                                        <button
+                                            class="revoke-button"
+                                            data-id="${session.id}"
+                                        >
+                                            Revoke
+                                        </button>
+                                    `
+                                : `
+                                        <span class="current-badge">
+                                            Current
+                                        </span>
+                                    `
+                            }
+
+                            </div>
+
+                        `).join("");
+
+
+                    document
+                        .querySelectorAll(".revoke-button")
+                        .forEach(button => {
+
+                            button.addEventListener(
+                                "click",
+                                async () => {
+
+                                    const id =
+                                        button.dataset.id;
+
+
+                                    const response =
+                                        await authorizedFetch(
+                                            `${API}/sessions/${id}`,
+                                            {
+                                                method: "DELETE"
+                                            }
+                                        );
+
+
+                                    if (response.ok) {
+                                        button
+                                            .closest(".session-item")
+                                            .remove();
+                                    }
+
+                                }
+                            );
+
+                        });
+
+
+                } catch (error) {
+
+                    sessionsList.innerHTML =
+                        `<div class="empty-state">
+                            ${error.message}
+                        </div>`;
+
+                }
+
+            });
+
+
+        document
+            .getElementById("closeSessionsButton")
+            .addEventListener("click", () => {
+
+                sessionsPanel.classList.add("hidden");
+
+            });
+
+
+        // ---------------------------------------------------------
+        // LOGOUT ALL
+        // ---------------------------------------------------------
+
+        document
+            .getElementById("logoutAllButton")
+            .addEventListener("click", async () => {
+
+                const confirmed =
+                    confirm(
+                        "This will logout all your active sessions. Continue?"
+                    );
+
+
+                if (!confirmed) {
+                    return;
+                }
+
+
+                try {
+
+                    await authorizedFetch(
+                        `${API}/logout-all`,
+                        {
+                            method: "POST"
+                        }
+                    );
+
+                } finally {
+
+                    clearTokens();
+                    sessionsPanel.classList.add("hidden");
+                    showAuth();
+
+                }
+
+            });
+
+
+        // ---------------------------------------------------------
+        // INITIAL STATE
+        // ---------------------------------------------------------
+
+        if (getAccessToken()) {
+            showApp();
+        }
+
+    </script>
+
+</body>
+
+</html>

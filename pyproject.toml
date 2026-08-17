@@ -1,0 +1,31 @@
+[project]
+name = "server"
+version = "0.1.0"
+description = "Document Intelligence API"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "sqlalchemy>=2.0",
+    "asyncpg>=0.30.0",
+    "python-jose[cryptography]>=3.3",
+    "bcrypt>=4.0",
+    "email-validator>=2.1",
+    "pydantic-settings>=2.2",
+    "python-multipart>=0.0",
+    "jinja2>=3.1.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "httpx>=0.27",
+    "alembic>=1.13",
+]
+
+[tool.uvicorn]
+app = "app.app:app"
+host = "0.0.0.0"
+port = 8000
