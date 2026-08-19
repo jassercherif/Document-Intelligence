@@ -20,7 +20,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.api.routers.auth_router import router as auth_router
-from app.core.settings import settings
+from app.api.routers.document_router import router as document_router
+from app.core.settings import get_settings
 from app.db.postgres.init_db import init_db
 
 logger = logging.getLogger("documentai.app")
@@ -58,7 +59,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Document Intelligence API",
-        description="AI-powered document intelligence with JWT authentication.",
+        description="AI-powered document intelligence System with JWT authentication.",
         version="0.1.0",
         lifespan=lifespan,
     )
@@ -66,10 +67,10 @@ def create_app() -> FastAPI:
     # ============================================================
     # CORS
     # ============================================================
-    if settings.BACKEND_CORS_ORIGINS_LIST:
+    if get_settings().BACKEND_CORS_ORIGINS_LIST:
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=settings.BACKEND_CORS_ORIGINS_LIST,
+            allow_origins=get_settings().BACKEND_CORS_ORIGINS_LIST,
             allow_credentials=True,
             allow_methods=["*"],
             allow_headers=["*"],
@@ -90,6 +91,7 @@ def create_app() -> FastAPI:
     # API ROUTERS
     # ============================================================
     app.include_router(auth_router)
+    app.include_router(document_router)
 
     # ============================================================
     # FRONTEND

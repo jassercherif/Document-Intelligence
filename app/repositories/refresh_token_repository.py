@@ -54,6 +54,17 @@ class RefreshTokenRepository(BaseRepository):
         )
         return result.scalar_one_or_none()
 
+    async def get_by_id_for_user(
+        self, token_id: UUID, user_id: UUID
+    ) -> RefreshToken | None:
+        result = await self.db.execute(
+            select(RefreshToken).where(
+                RefreshToken.id == token_id,
+                RefreshToken.user_id == user_id,
+            )
+        )
+        return result.scalar_one_or_none()
+
     async def revoke(
         self,
         record: RefreshToken,

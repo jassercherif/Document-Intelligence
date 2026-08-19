@@ -1,4 +1,5 @@
 from typing import Annotated
+from functools import lru_cache
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -62,5 +63,13 @@ class Settings(BaseSettings):
     # -- Debugging ---------------------------------------------------------
     DEBUG: bool = False
 
+    # -- LLM models --------------------------------------------------------
+    QUERY_ANALYSIS_MODEL: str = "gpt-4o-mini"
+    GENERATION_MODEL: str = "gpt-4o"
+    GENERATION_FALLBACK_MODEL: str | None = "gpt-4o-mini"
+    VALIDATION_MODEL: str = "gpt-4o-mini"
 
-settings = Settings()
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

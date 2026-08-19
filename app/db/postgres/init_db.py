@@ -8,7 +8,13 @@ from app.db.postgres.base import Base
 from app.db.postgres.session import engine
 
 # Import every model so SQLAlchemy registers it with Base.metadata.
-from app.models import RagConversation, RefreshToken, User  # noqa: F401
+from app.models import (  # noqa: F401
+    Document,
+    DocumentFile,
+    RagConversation,
+    RefreshToken,
+    User,
+)
 
 
 async def init_db() -> None:

@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 import bcrypt
 from jose import JWTError, jwt
 
-from app.core.settings import settings
+from app.core.settings import get_settings
 
 logger = logging.getLogger("documentai.security")
 
@@ -60,9 +60,9 @@ def verify_password(password: str, hashed: str) -> bool:
 # ------------------------------------------------------------------
 # TOKEN UTILITIES
 # ------------------------------------------------------------------
-SECRET_KEY = settings.SECRET_KEY
-ALGORITHM = settings.ALGORITHM
-ISSUER = settings.TOKEN_ISSUER
+SECRET_KEY = get_settings().SECRET_KEY
+ALGORITHM = get_settings().ALGORITHM
+ISSUER = get_settings().TOKEN_ISSUER
 
 if len(SECRET_KEY) < 32:
     logger.warning(
@@ -126,7 +126,7 @@ def create_access_token(sub: str, role: str, extra: dict | None = None) -> str:
     }
     return _encode_token(
         payload,
-        timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+        timedelta(minutes=get_settings().ACCESS_TOKEN_EXPIRE_MINUTES),
     )
 
 
@@ -136,7 +136,7 @@ def decode_access_token(token: str) -> dict:
 
 
 def access_token_ttl_seconds() -> int:
-    return settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    return get_settings().ACCESS_TOKEN_EXPIRE_MINUTES * 60
 
 
 # ------------------------------------------------------------------
@@ -153,4 +153,4 @@ def hash_token(token: str) -> str:
 
 
 def refresh_token_expiry() -> datetime:
-    return _now() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    return _now() + timedelta(days=get_settings().REFRESH_TOKEN_EXPIRE_DAYS)
