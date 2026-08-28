@@ -18,6 +18,9 @@ class DocumentResponse(BaseModel):
     status: DocumentStatus
     created_at: datetime
 
+    # Present once the document has been processed successfully.
+    ingestion_report: dict | None = None
+
 
 class DocumentListResponse(BaseModel):
 

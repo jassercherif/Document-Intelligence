@@ -9,6 +9,7 @@ from app.models.refresh_token import RefreshToken  # noqa: F401
 from app.models.user import User  # noqa: F401
 from app.models.document import Document
 from app.models.document_file import DocumentFile
+from app.models.section import Section
 
 __all__ = [
     "User",
@@ -16,4 +17,5 @@ __all__ = [
     "RagConversation",
     "Document",
     "DocumentFile",
+    "Section",
     ]

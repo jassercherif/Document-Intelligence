@@ -25,6 +25,7 @@ from uuid import UUID
 from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.settings import get_settings
 from app.models.document import Document, DocumentStatus
 from app.models.document_file import DocumentFile
 from app.models.user import User
@@ -36,17 +37,12 @@ logger = logging.getLogger("documentai.documents")
 
 class DocumentService:
 
-    ALLOWED_MIME_TYPES = {
-        "application/pdf",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "text/plain",
-    }
-
-    MAX_FILE_SIZE = 50 * 1024 * 1024
+    ALLOWED_MIME_TYPES = {"application/pdf"}
 
     def __init__(self, db: AsyncSession):
         self.db = db
         self.repository = DocumentRepository(db)
+        self.settings = get_settings()
 
     async def create(
         self,
@@ -150,7 +146,10 @@ class DocumentService:
             raise ValueError(f"Unsupported file type: {mime_type}")
 
     def _validate_size(self, content: bytes) -> None:
-        if len(content) > self.MAX_FILE_SIZE:
+        max_file_size = self.settings.INGESTION_MAX_FILE_SIZE
+
+        if len(content) > max_file_size:
             raise ValueError(
-                "File exceeds the maximum allowed size."
+                "File exceeds the maximum allowed size "
+                f"({max_file_size} bytes)."
             )

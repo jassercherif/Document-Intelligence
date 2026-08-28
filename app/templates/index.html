@@ -20,6 +20,13 @@
 
 
     <!-- =====================================================
+         TOASTS
+    ====================================================== -->
+
+    <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+
+    <!-- =====================================================
          CONFIRMATION MODAL
     ====================================================== -->
 
@@ -37,7 +44,36 @@
 
 
     <!-- =====================================================
-         AUTHENTICATED APP
+         SESSIONS MODAL
+    ====================================================== -->
+
+    <section id="sessionsPanel" class="sessions-panel hidden">
+        <div class="panel">
+
+            <div class="panel-header">
+                <div>
+                    <span class="eyebrow">SECURITY</span>
+                    <h2>Active Sessions</h2>
+                </div>
+                <button id="closeSessionsButton" class="icon-button" aria-label="Close">&times;</button>
+            </div>
+
+            <div id="sessionsList" class="sessions-list">
+                <div class="empty-state">Loading sessions...</div>
+            </div>
+
+            <div class="panel-footer">
+                <button id="logoutAllButton" class="button button-danger">
+                    Logout from all devices
+                </button>
+            </div>
+
+        </div>
+    </section>
+
+
+    <!-- =====================================================
+         AUTHENTICATED APP SHELL
     ====================================================== -->
 
     <main id="appView" class="app-view hidden">
@@ -56,160 +92,205 @@
             </a>
 
             <div class="topbar-actions">
-                <div class="status">
+                <div id="systemStatus" class="status" title="API health">
                     <span class="status-dot"></span>
-                    System Ready
+                    <span id="systemStatusText">Checking&hellip;</span>
                 </div>
+                <button id="sessionsButton" class="button button-secondary button-small">Sessions</button>
                 <button id="logoutButton" class="button button-secondary button-small">Logout</button>
             </div>
         </header>
 
 
-        <section class="dashboard">
-            <div class="dashboard-content">
+        <div class="shell">
 
-                <div class="dashboard-label">
-                    <span class="pulse"></span>
-                    DOCUMENT INTELLIGENCE
-                </div>
+            <!-- ============ SIDEBAR ============ -->
+            <aside class="sidebar">
 
-                <h1>
-                    Turn documents into
-                    <span>intelligence.</span>
-                </h1>
-
-                <p class="dashboard-description">
-                    Extract knowledge, understand structure, and build
-                    intelligent workflows from your documents.
-                </p>
-
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-icon">&#x2318;</div>
-                        <h3>Smart Processing</h3>
-                        <p>Transform unstructured documents into AI-ready knowledge.</p>
+                <div id="uploadZone" class="upload-zone" tabindex="0" role="button"
+                     aria-label="Upload a document">
+                    <div class="upload-zone-icon">&#x2191;</div>
+                    <div class="upload-zone-text">
+                        <strong>New document</strong>
+                        <small>PDF, DOCX or TXT &mdash; up to 50 MB</small>
                     </div>
-                    <div class="feature-card">
-                        <div class="feature-icon">&#x25C8;</div>
-                        <h3>Knowledge Retrieval</h3>
-                        <p>Retrieve relevant information with semantic search.</p>
-                    </div>
-                    <div class="feature-card">
-                        <div class="feature-icon">&#x2726;</div>
-                        <h3>AI Workflows</h3>
-                        <p>Build intelligent pipelines powered by modern AI systems.</p>
-                    </div>
+                    <input
+                        id="fileInput"
+                        type="file"
+                        accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                        class="hidden"
+                    >
                 </div>
 
-                <div class="dashboard-actions">
-                    <button class="button button-primary" id="openWorkspaceBtn">
-                        Open Workspace
-                        <span>&rarr;</span>
-                    </button>
-                    <button id="sessionsButton" class="button button-secondary">
-                        Manage Sessions
-                    </button>
-                </div>
-
-            </div>
-        </section>
-
-
-        <!-- =====================================================
-             SESSIONS PANEL
-        ====================================================== -->
-
-        <section id="sessionsPanel" class="sessions-panel hidden">
-            <div class="panel">
-
-                <div class="panel-header">
-                    <div>
-                        <span class="eyebrow">SECURITY</span>
-                        <h2>Active Sessions</h2>
-                    </div>
-                    <button id="closeSessionsButton" class="icon-button" aria-label="Close">&times;</button>
-                </div>
-
-                <div id="sessionsList" class="sessions-list">
-                    <div class="empty-state">Loading sessions...</div>
-                </div>
-
-                <div class="panel-footer">
-                    <button id="logoutAllButton" class="button button-danger">
-                        Logout from all devices
-                    </button>
-                </div>
-
-            </div>
-        </section>
-
-
-        <!-- =====================================================
-             WORKSPACE PANEL
-        ====================================================== -->
-
-        <section id="workspacePanel" class="workspace-panel hidden">
-            <div class="workspace-container">
-
-                <div class="workspace-header">
-                    <div>
-                        <span class="eyebrow">WORKSPACE</span>
-                        <h2>Document Manager</h2>
-                    </div>
-                    <button id="closeWorkspaceButton" class="icon-button" aria-label="Close">&times;</button>
-                </div>
-
-                <!-- Upload Section -->
-                <div class="upload-section">
-
-                    <div id="uploadArea" class="upload-area">
-
-                        <div class="upload-icon">&#x2191;</div>
-
-                        <p class="upload-text">
-                            Drag & drop your file here, or <strong>click to browse</strong>
-                        </p>
-                        <p class="upload-hint">PDF, DOCX, or TXT &mdash; up to 50 MB</p>
-
-                        <input
-                            id="fileInput"
-                            type="file"
-                            accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-                            class="hidden"
-                        >
-
-                    </div>
-
-                    <div id="filePreview" class="file-preview hidden">
-                        <span id="selectedFileName" class="selected-file-name"></span>
+                <div id="uploadPreviewRow" class="upload-preview-row hidden">
+                    <span id="selectedFileName" class="selected-file-name"></span>
+                    <div class="upload-preview-actions">
                         <button id="clearFileButton" class="icon-button icon-button-small" title="Remove">&times;</button>
-                        <button id="uploadButton" class="button button-primary button-small">
-                            Upload
-                        </button>
+                        <button id="uploadButton" class="button button-primary button-small">Upload</button>
+                    </div>
+                </div>
+
+                <div id="uploadFeedback" class="upload-feedback hidden"></div>
+
+                <div class="sidebar-label">
+                    YOUR DOCUMENTS
+                    <span id="documentCount" class="sidebar-count"></span>
+                </div>
+
+                <nav id="documentNav" class="document-nav" aria-label="Documents">
+                    <div class="empty-state">No documents yet.</div>
+                </nav>
+
+            </aside>
+
+
+            <!-- ============ CONTENT ============ -->
+            <section class="content">
+
+                <!-- Welcome / empty state -->
+                <div id="welcomeView" class="welcome-view">
+                    <div class="welcome-card">
+                        <span class="eyebrow"><span class="pulse"></span> DOCUMENT INTELLIGENCE</span>
+                        <h1>Ask your documents.<br><span>Get grounded answers.</span></h1>
+                        <p>
+                            Upload a PDF to reconstruct its hierarchy, retrieve evidence
+                            and validate every answer against its sources &mdash; with the
+                            full decision trail visible.
+                        </p>
+
+                        <ol class="steps">
+                            <li>
+                                <span class="step-number">1</span>
+                                <div><strong>Upload</strong><small>Drag a document into the sidebar.</small></div>
+                            </li>
+                            <li>
+                                <span class="step-number">2</span>
+                                <div><strong>Process</strong><small>Outline reconstruction with a recovery loop.</small></div>
+                            </li>
+                            <li>
+                                <span class="step-number">3</span>
+                                <div><strong>Ask</strong><small>Cited answers; retries change strategy, not luck.</small></div>
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- Document detail -->
+                <div id="detailView" class="detail-view hidden">
+
+                    <header class="detail-header">
+                        <div class="detail-title-group">
+                            <span id="detailExt" class="doc-ext-badge">PDF</span>
+                            <div>
+                                <h2 id="detailName">document.pdf</h2>
+                                <small id="detailMeta"></small>
+                            </div>
+                        </div>
+
+                        <div class="detail-actions">
+                            <span id="detailStatus" class="status-pill status-uploaded">uploaded</span>
+                            <button id="processButton" class="button button-secondary button-small hidden">
+                                Process
+                            </button>
+                            <button id="deleteButton" class="icon-button icon-button-small"
+                                    title="Delete document" aria-label="Delete document">&#x2715;</button>
+                        </div>
+                    </header>
+
+                    <div class="tabs" role="tablist">
+                        <button class="tab active" data-tab="structure" role="tab">Structure</button>
+                        <button class="tab" data-tab="qa" role="tab">Question answering</button>
+                    </div>
+
+                    <!-- STRUCTURE TAB -->
+                    <div id="tab-structure" class="tab-pane active">
+
+                        <div id="structureEmpty" class="empty-state tall hidden">
+                            This document has not been processed yet.<br>
+                            Run <strong>Process</strong> to reconstruct its outline,
+                            chunk it and make it searchable.
+                        </div>
+
+                        <div id="structureContent" class="hidden">
+
+                            <div class="stat-grid" id="statGrid"></div>
+
+                            <div class="structure-columns">
+
+                                <section class="structure-block">
+                                    <h3 class="block-title">Recovery loop</h3>
+                                    <p class="block-subtitle">
+                                        Each validation failure retried with changed parameters;
+                                        a retry that changes nothing is forbidden.
+                                    </p>
+                                    <ol id="recoveryTimeline" class="recovery-timeline"></ol>
+                                </section>
+
+                                <section class="structure-block">
+                                    <h3 class="block-title">Outline tree</h3>
+                                    <p class="block-subtitle" id="outlineSubtitle"></p>
+                                    <div id="outlineTree" class="outline-tree"></div>
+                                </section>
+
+                            </div>
+
+                            <section class="structure-block">
+                                <h3 class="block-title">Chunk map</h3>
+                                <p class="block-subtitle">Stored chunks in reading order, grouped by section.</p>
+                                <div id="chunkMap" class="chunk-map"></div>
+                            </section>
+
+                        </div>
+
+                    </div>
+
+                    <!-- QA TAB -->
+                    <div id="tab-qa" class="tab-pane">
+
+                        <div class="chat-toolbar">
+                            <select id="historySelect" class="history-select"
+                                    title="Load a previous conversation">
+                                <option value="">Past conversations</option>
+                            </select>
+                            <button id="newThreadButton" class="button button-secondary button-small">
+                                + New conversation
+                            </button>
+                        </div>
+
+                        <div id="qaThread" class="qa-thread" aria-live="polite">
+                            <div class="empty-state tall">
+                                Ask anything about this document.<br>
+                                Answers are validated against retrieved sources before being shown.
+                            </div>
+                        </div>
+
+                        <form id="askForm" class="ask-form">
+                            <textarea
+                                id="askInput"
+                                rows="1"
+                                placeholder="Ask something about this document..."
+                                autocomplete="off"
+                                maxlength="2000"
+                                required
+                            ></textarea>
+                            <button id="askSubmitButton" type="submit" class="button button-primary button-small" title="Send (Enter)">
+                                Ask
+                            </button>
+                        </form>
+                        <small class="ask-hint">
+                            <kbd>Enter</kbd> to send &middot; <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line
+                        </small>
+
                     </div>
 
                 </div>
 
-                <div id="uploadStatus" class="upload-status hidden"></div>
+            </section>
 
-                <!-- Documents List -->
-                <div class="documents-section">
-
-                    <div class="documents-header">
-                        <span class="eyebrow">YOUR DOCUMENTS</span>
-                        <span id="documentCount" class="document-count"></span>
-                    </div>
-
-                    <div id="documentsList" class="documents-list">
-                        <div class="empty-state">No documents uploaded yet.</div>
-                    </div>
-
-                </div>
-
-            </div>
-        </section>
+        </div>
 
     </main>
+
 
 
 
@@ -346,655 +427,7 @@
 
 
 
-    <script>
-        /*
-         * =========================================================
-         * CONFIGURATION
-         * =========================================================
-         */
-
-        const AUTH_API = "/auth";
-        const DOC_API = "/documents";
-
-        const authView = document.getElementById("authView");
-        const appView = document.getElementById("appView");
-
-        const loginForm = document.getElementById("loginForm");
-        const registerForm = document.getElementById("registerForm");
-
-        const switchButton = document.getElementById("switchButton");
-        const switchText = document.getElementById("switchText");
-
-        const formLabel = document.getElementById("formLabel");
-        const formTitle = document.getElementById("formTitle");
-        const formSubtitle = document.getElementById("formSubtitle");
-
-        const message = document.getElementById("message");
-
-
-        // ---------------------------------------------------------
-        // TOKEN STORAGE
-        // ---------------------------------------------------------
-
-        function saveTokens(data) {
-            localStorage.setItem("access_token", data.access_token);
-            localStorage.setItem("refresh_token", data.refresh_token);
-        }
-
-        function clearTokens() {
-            localStorage.removeItem("access_token");
-            localStorage.removeItem("refresh_token");
-        }
-
-        function getAccessToken() {
-            return localStorage.getItem("access_token");
-        }
-
-
-        // ---------------------------------------------------------
-        // MESSAGE
-        // ---------------------------------------------------------
-
-        function showMessage(text, type = "error") {
-            message.textContent = text;
-            message.className = "message " + type;
-            setTimeout(() => message.classList.add("hidden"), 5000);
-        }
-
-
-        // ---------------------------------------------------------
-        // CONFIRMATION MODAL
-        // ---------------------------------------------------------
-
-        const confirmModal = document.getElementById("confirmModal");
-        const confirmModalTitle = document.getElementById("confirmModalTitle");
-        const confirmModalText = document.getElementById("confirmModalText");
-        const confirmModalIcon = document.getElementById("confirmModalIcon");
-        const confirmModalOk = document.getElementById("confirmModalOk");
-        const confirmModalCancel = document.getElementById("confirmModalCancel");
-
-        let confirmResolve = null;
-
-        function showConfirm(title, text, icon, dangerLabel) {
-            confirmModalTitle.textContent = title;
-            confirmModalText.textContent = text;
-            confirmModalIcon.textContent = icon;
-            confirmModalOk.textContent = dangerLabel || "Confirm";
-            confirmModal.classList.remove("hidden");
-
-            return new Promise(resolve => {
-                confirmResolve = resolve;
-            });
-        }
-
-        confirmModalOk.addEventListener("click", () => {
-            confirmModal.classList.add("hidden");
-            if (confirmResolve) confirmResolve(true);
-        });
-
-        confirmModalCancel.addEventListener("click", () => {
-            confirmModal.classList.add("hidden");
-            if (confirmResolve) confirmResolve(false);
-        });
-
-        confirmModal.addEventListener("click", (e) => {
-            if (e.target === confirmModal) {
-                confirmModal.classList.add("hidden");
-                if (confirmResolve) confirmResolve(false);
-            }
-        });
-
-
-        // ---------------------------------------------------------
-        // VIEW
-        // ---------------------------------------------------------
-
-        function showApp() {
-            authView.classList.add("hidden");
-            appView.classList.remove("hidden");
-        }
-
-        function showAuth() {
-            appView.classList.add("hidden");
-            authView.classList.remove("hidden");
-        }
-
-
-        // ---------------------------------------------------------
-        // SWITCH LOGIN / REGISTER
-        // ---------------------------------------------------------
-
-        switchButton.addEventListener("click", () => {
-            const showingLogin = !loginForm.classList.contains("hidden");
-
-            loginForm.classList.toggle("hidden");
-            registerForm.classList.toggle("hidden");
-            message.classList.add("hidden");
-
-            if (showingLogin) {
-                formLabel.textContent = "CREATE YOUR ACCOUNT";
-                formTitle.textContent = "Start building intelligence";
-                formSubtitle.textContent = "Create an account and access your document workspace.";
-                switchText.textContent = "Already have an account?";
-                switchButton.textContent = "Sign in";
-            } else {
-                formLabel.textContent = "WELCOME BACK";
-                formTitle.textContent = "Sign in to continue";
-                formSubtitle.textContent = "Access your intelligent document workspace.";
-                switchText.textContent = "Don't have an account?";
-                switchButton.textContent = "Create one";
-            }
-        });
-
-
-        // ---------------------------------------------------------
-        // LOGIN
-        // ---------------------------------------------------------
-
-        loginForm.addEventListener("submit", async (event) => {
-            event.preventDefault();
-
-            const button = document.getElementById("loginButton");
-            const email = document.getElementById("loginEmail").value;
-            const password = document.getElementById("loginPassword").value;
-
-            button.disabled = true;
-            button.querySelector("span").textContent = "Signing in...";
-
-            try {
-                const body = new URLSearchParams();
-                body.append("username", email);
-                body.append("password", password);
-
-                const response = await fetch(AUTH_API + "/login", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                    body
-                });
-
-                const data = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(data.detail || "Unable to sign in");
-                }
-
-                saveTokens(data);
-                showApp();
-
-            } catch (error) {
-                showMessage(error.message || "Something went wrong");
-            } finally {
-                button.disabled = false;
-                button.querySelector("span").textContent = "Sign in";
-            }
-        });
-
-
-        // ---------------------------------------------------------
-        // REGISTER
-        // ---------------------------------------------------------
-
-        registerForm.addEventListener("submit", async (event) => {
-            event.preventDefault();
-
-            const button = document.getElementById("registerButton");
-
-            button.disabled = true;
-            button.querySelector("span").textContent = "Creating account...";
-
-            const payload = {
-                name: document.getElementById("registerName").value,
-                email: document.getElementById("registerEmail").value,
-                password: document.getElementById("registerPassword").value
-            };
-
-            try {
-                const response = await fetch(AUTH_API + "/register", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                });
-
-                const data = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(data.detail || "Unable to create account");
-                }
-
-                showMessage("Account created successfully. You can now sign in.", "success");
-                registerForm.reset();
-
-                setTimeout(() => switchButton.click(), 700);
-
-            } catch (error) {
-                showMessage(error.message || "Something went wrong");
-            } finally {
-                button.disabled = false;
-                button.querySelector("span").textContent = "Create account";
-            }
-        });
-
-
-        // ---------------------------------------------------------
-        // PASSWORD TOGGLE
-        // ---------------------------------------------------------
-
-        document.querySelectorAll(".password-toggle").forEach(button => {
-            button.addEventListener("click", () => {
-                const input = document.getElementById(button.dataset.target);
-                const isPassword = input.type === "password";
-                input.type = isPassword ? "text" : "password";
-                button.textContent = isPassword ? "Hide" : "Show";
-            });
-        });
-
-
-        // ---------------------------------------------------------
-        // LOGOUT
-        // ---------------------------------------------------------
-
-        document.getElementById("logoutButton").addEventListener("click", async () => {
-            const refreshToken = localStorage.getItem("refresh_token");
-
-            try {
-                if (refreshToken) {
-                    await fetch(AUTH_API + "/logout", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ refresh_token: refreshToken })
-                    });
-                }
-            } finally {
-                clearTokens();
-                showAuth();
-            }
-        });
-
-
-        // ---------------------------------------------------------
-        // AUTHORIZED FETCH
-        // ---------------------------------------------------------
-
-        async function authorizedFetch(url, options = {}) {
-            const token = getAccessToken();
-            const headers = {
-                ...(options.headers || {}),
-                "Authorization": "Bearer " + token
-            };
-
-            let response = await fetch(url, { ...options, headers });
-
-            if (response.status === 401) {
-                const refreshToken = localStorage.getItem("refresh_token");
-
-                if (!refreshToken) {
-                    clearTokens();
-                    showAuth();
-                    throw new Error("Session expired");
-                }
-
-                const refreshResponse = await fetch(AUTH_API + "/refresh", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ refresh_token: refreshToken })
-                });
-
-                if (!refreshResponse.ok) {
-                    clearTokens();
-                    showAuth();
-                    throw new Error("Session expired");
-                }
-
-                const tokens = await refreshResponse.json();
-                saveTokens(tokens);
-
-                response = await fetch(url, {
-                    ...options,
-                    headers: {
-                        ...(options.headers || {}),
-                        "Authorization": "Bearer " + tokens.access_token
-                    }
-                });
-            }
-
-            return response;
-        }
-
-
-        // ---------------------------------------------------------
-        // SESSIONS
-        // ---------------------------------------------------------
-
-        const sessionsPanel = document.getElementById("sessionsPanel");
-        const sessionsList = document.getElementById("sessionsList");
-
-        document.getElementById("sessionsButton").addEventListener("click", async () => {
-            sessionsPanel.classList.remove("hidden");
-            sessionsList.innerHTML = '<div class="empty-state">Loading sessions...</div>';
-
-            try {
-                const response = await authorizedFetch(AUTH_API + "/sessions");
-
-                if (!response.ok) {
-                    throw new Error("Unable to load sessions");
-                }
-
-                const sessions = await response.json();
-
-                if (!sessions.length) {
-                    sessionsList.innerHTML = '<div class="empty-state">No active sessions found.</div>';
-                    return;
-                }
-
-                sessionsList.innerHTML = sessions.map(session => `
-                    <div class="session-item">
-                        <div class="session-info">
-                            <strong>${session.is_current ? "Current Session" : "Active Session"}</strong>
-                            <span>${session.user_agent || "Unknown device"}</span>
-                            <small>${session.ip_address || "Unknown location"}</small>
-                        </div>
-                        ${!session.is_current
-                            ? '<button class="revoke-button" data-id="' + session.id + '">Revoke</button>'
-                            : '<span class="current-badge">Current</span>'
-                        }
-                    </div>
-                `).join("");
-
-                document.querySelectorAll(".revoke-button").forEach(button => {
-                    button.addEventListener("click", async () => {
-                        const id = button.dataset.id;
-
-                        const confirmed = await showConfirm(
-                            "Revoke Session?",
-                            "This will immediately terminate that session.",
-                            "\u26A0",
-                            "Revoke"
-                        );
-
-                        if (!confirmed) return;
-
-                        button.disabled = true;
-                        button.textContent = "...";
-
-                        try {
-                            const response = await authorizedFetch(AUTH_API + "/sessions/" + id, {
-                                method: "DELETE"
-                            });
-
-                            if (response.ok || response.status === 204) {
-                                button.closest(".session-item").remove();
-                                const remaining = sessionsList.querySelectorAll(".session-item");
-                                if (!remaining.length) {
-                                    sessionsList.innerHTML = '<div class="empty-state">No active sessions found.</div>';
-                                }
-                            } else {
-                                let detail = "Revoke failed";
-                                try {
-                                    const err = await response.json();
-                                    detail = err.detail || detail;
-                                } catch (_) {}
-                                button.disabled = false;
-                                button.textContent = "Revoke";
-                                showMessage(detail, "error");
-                            }
-                        } catch (err) {
-                            button.disabled = false;
-                            button.textContent = "Revoke";
-                            showMessage("Revoke failed: " + err.message, "error");
-                        }
-                    });
-                });
-
-            } catch (error) {
-                sessionsList.innerHTML = '<div class="empty-state">' + error.message + '</div>';
-            }
-        });
-
-        document.getElementById("closeSessionsButton").addEventListener("click", () => {
-            sessionsPanel.classList.add("hidden");
-        });
-
-
-        // ---------------------------------------------------------
-        // LOGOUT ALL
-        // ---------------------------------------------------------
-
-        document.getElementById("logoutAllButton").addEventListener("click", async () => {
-            const confirmed = await showConfirm(
-                "Logout from all devices?",
-                "This will terminate every active session including this one.",
-                "\u26A0",
-                "Logout All"
-            );
-
-            if (!confirmed) return;
-
-            try {
-                await authorizedFetch(AUTH_API + "/logout-all", { method: "POST" });
-            } finally {
-                clearTokens();
-                sessionsPanel.classList.add("hidden");
-                showAuth();
-            }
-        });
-
-
-        // ---------------------------------------------------------
-        // WORKSPACE
-        // ---------------------------------------------------------
-
-        const workspacePanel = document.getElementById("workspacePanel");
-        const uploadArea = document.getElementById("uploadArea");
-        const fileInput = document.getElementById("fileInput");
-        const uploadButton = document.getElementById("uploadButton");
-        const filePreview = document.getElementById("filePreview");
-        const selectedFileName = document.getElementById("selectedFileName");
-        const clearFileButton = document.getElementById("clearFileButton");
-        const uploadStatus = document.getElementById("uploadStatus");
-        const documentsList = document.getElementById("documentsList");
-        const documentCount = document.getElementById("documentCount");
-
-        let pendingFile = null;
-
-        function showWorkspace() {
-            workspacePanel.classList.remove("hidden");
-            loadDocuments();
-        }
-
-        function hideWorkspace() {
-            workspacePanel.classList.add("hidden");
-            resetUpload();
-        }
-
-        function resetUpload() {
-            pendingFile = null;
-            fileInput.value = "";
-            filePreview.classList.add("hidden");
-            uploadArea.classList.remove("hidden");
-        }
-
-        function showUploadStatus(text, type) {
-            uploadStatus.textContent = text;
-            uploadStatus.className = "upload-status " + type;
-            uploadStatus.classList.remove("hidden");
-            setTimeout(() => uploadStatus.classList.add("hidden"), 5000);
-        }
-
-        function formatSize(bytes) {
-            if (bytes < 1024) return bytes + " B";
-            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
-            return (bytes / 1048576).toFixed(1) + " MB";
-        }
-
-        function onFileSelected(file) {
-            pendingFile = file;
-            selectedFileName.textContent = file.name + " (" + formatSize(file.size) + ")";
-            uploadArea.classList.add("hidden");
-            filePreview.classList.remove("hidden");
-        }
-
-        async function uploadFile(file) {
-            const formData = new FormData();
-            formData.append("file", file);
-
-            try {
-                showUploadStatus("Uploading " + file.name + "...", "info");
-
-                const response = await authorizedFetch(DOC_API, {
-                    method: "POST",
-                    body: formData,
-                });
-
-                const data = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(data.detail || "Upload failed");
-                }
-
-                showUploadStatus("Uploaded: " + data.filename, "success");
-                resetUpload();
-                loadDocuments();
-
-            } catch (error) {
-                showUploadStatus(error.message || "Upload failed", "error");
-            }
-        }
-
-        async function loadDocuments() {
-            documentsList.innerHTML = '<div class="empty-state">Loading documents...</div>';
-
-            try {
-                const response = await authorizedFetch(DOC_API);
-
-                if (!response.ok) {
-                    throw new Error("Failed to load documents");
-                }
-
-                const data = await response.json();
-                const docs = data.items || [];
-                const total = data.total || 0;
-
-                documentCount.textContent = total + " document" + (total !== 1 ? "s" : "");
-
-                if (!docs.length) {
-                    documentsList.innerHTML = '<div class="empty-state">No documents uploaded yet.</div>';
-                    return;
-                }
-
-                documentsList.innerHTML = docs.map(doc => {
-                    const ext = doc.mime_type === "application/pdf" ? "PDF" :
-                                doc.mime_type.includes("wordprocessingml") ? "DOC" : "TXT";
-
-                    return '<div class="document-item" data-id="' + doc.id + '">' +
-                        '<div class="document-icon">' + ext + '</div>' +
-                        '<div class="document-info">' +
-                            '<strong>' + doc.filename + '</strong>' +
-                            '<small>' +
-                                doc.status.toUpperCase() +
-                                ' &middot; ' +
-                                new Date(doc.created_at).toLocaleDateString() +
-                            '</small>' +
-                        '</div>' +
-                        '<button class="delete-doc-button" data-id="' + doc.id + '" data-name="' + doc.filename + '" title="Delete document">' +
-                            '&#x2715;' +
-                        '</button>' +
-                    '</div>';
-                }).join("");
-
-                document.querySelectorAll(".delete-doc-button").forEach(button => {
-                    button.addEventListener("click", async () => {
-                        const docId = button.dataset.id;
-                        const docName = button.dataset.name;
-
-                        const confirmed = await showConfirm(
-                            "Delete document?",
-                            '"' + docName + '" will be permanently removed.',
-                            "\uD83D\uDCC1",
-                            "Delete"
-                        );
-
-                        if (!confirmed) return;
-
-                        const response = await authorizedFetch(DOC_API + "/" + docId, {
-                            method: "DELETE"
-                        });
-
-                        if (response.ok || response.status === 204) {
-                            loadDocuments();
-                        }
-                    });
-                });
-
-            } catch (error) {
-                documentsList.innerHTML = '<div class="empty-state">' + error.message + '</div>';
-            }
-        }
-
-
-        // ---------------------------------------------------------
-        // FILE INPUT HANDLING
-        // ---------------------------------------------------------
-
-        // Click anywhere on upload area opens file picker
-        uploadArea.addEventListener("click", () => {
-            fileInput.click();
-        });
-
-        fileInput.addEventListener("change", () => {
-            if (fileInput.files.length > 0) {
-                onFileSelected(fileInput.files[0]);
-                fileInput.value = "";
-            }
-        });
-
-        clearFileButton.addEventListener("click", (e) => {
-            e.stopPropagation();
-            resetUpload();
-        });
-
-        uploadButton.addEventListener("click", (e) => {
-            e.stopPropagation();
-            if (pendingFile) {
-                uploadFile(pendingFile);
-            }
-        });
-
-        // Drag & drop
-        uploadArea.addEventListener("dragover", (e) => {
-            e.preventDefault();
-            uploadArea.classList.add("upload-area-active");
-        });
-
-        uploadArea.addEventListener("dragleave", () => {
-            uploadArea.classList.remove("upload-area-active");
-        });
-
-        uploadArea.addEventListener("drop", (e) => {
-            e.preventDefault();
-            uploadArea.classList.remove("upload-area-active");
-            if (e.dataTransfer.files.length > 0) {
-                onFileSelected(e.dataTransfer.files[0]);
-            }
-        });
-
-
-        // ---------------------------------------------------------
-        // NAVIGATION
-        // ---------------------------------------------------------
-
-        document.getElementById("openWorkspaceBtn").addEventListener("click", showWorkspace);
-        document.getElementById("closeWorkspaceButton").addEventListener("click", hideWorkspace);
-
-
-        // ---------------------------------------------------------
-        // INITIAL STATE
-        // ---------------------------------------------------------
-
-        if (getAccessToken()) {
-            showApp();
-        }
-
-    </script>
+    <script type="module" src="/static/js/main.js"></script>
 
 </body>
 

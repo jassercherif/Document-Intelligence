@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     POSTGRES_PASSWORD: str
     POSTGRES_DB: str
     POSTGRES_HOST: str
-    POSTGRES_PORT: int = 5432
+    POSTGRES_PORT: int = 5433
 
     @property
     def DATABASE_URL(self) -> str:
@@ -62,12 +62,84 @@ class Settings(BaseSettings):
 
     # -- Debugging ---------------------------------------------------------
     DEBUG: bool = False
+    LOG_LEVEL: str = "INFO"
+
+    # -- Rate limiting (per client IP, sliding window) ----------------------
+    # Applied to credential endpoints (login / register / refresh).
+    AUTH_RATE_LIMIT_REQUESTS: int = 10
+    AUTH_RATE_LIMIT_WINDOW_SECONDS: float = 60.0
+
+    # -- Conversation memory -------------------------------------------------
+    # Prior turns fed back into the generation prompt for follow-up
+    # questions; each turn is truncated to this many characters.
+    CONVERSATION_HISTORY_TURNS: int = 6
+    HISTORY_TURN_MAX_CHARS: int = 600
 
     # -- LLM models --------------------------------------------------------
-    QUERY_ANALYSIS_MODEL: str = "gpt-4o-mini"
-    GENERATION_MODEL: str = "gpt-4o"
-    GENERATION_FALLBACK_MODEL: str | None = "gpt-4o-mini"
-    VALIDATION_MODEL: str = "gpt-4o-mini"
+    # Defaults use OpenRouter FREE-tier models (ids end with ":free").
+    # Any litellm-supported id works (e.g. "gpt-4o-mini",
+    # "mistral/mistral-embed"). Free-model availability rotates; these
+    # were verified against https://openrouter.ai/api/v1/models.
+    QUERY_ANALYSIS_MODEL: str = (
+        "openrouter/nvidia/nemotron-nano-9b-v2:free"
+    )
+    GENERATION_MODEL: str = "openrouter/z-ai/glm-5.2:free"
+    GENERATION_FALLBACK_MODEL: str | None = (
+        "openrouter/nvidia/nemotron-3-super-120b-a12b:free"
+    )
+    VALIDATION_MODEL: str = (
+        "openrouter/nvidia/nemotron-nano-9b-v2:free"
+    )
+
+    # API key for chat-completion calls. Passed explicitly to litellm
+    # because pydantic-settings loads .env into this object only --
+    # it never reaches litellm's own environment lookup.
+    LLM_API_KEY: str | None = None
+
+    # API key for embedding calls (OpenRouter serves no embeddings).
+    # Falls back to LLM_API_KEY when unset.
+    EMBEDDING_API_KEY: str | None = None
+
+    @property
+    def EMBEDDINGS_API_KEY_RESOLVED(self) -> str | None:
+        return self.EMBEDDING_API_KEY or self.LLM_API_KEY
+
+    # -- Document ingestion ----------------------------------------------
+    INGESTION_MAX_PAGES: int = 500
+    INGESTION_MAX_FILE_SIZE: int = 50 * 1024 * 1024
+    INGESTION_ENABLE_TYPOGRAPHY_ANALYSIS: bool = True
+
+    # Optional Docling deep-conversion (heavy ML deps, installed via the
+    # `docling` extra). Disabled by default: PyMuPDF typography and
+    # embedded bookmarks cover the ingestion pipeline's current needs.
+    INGESTION_ENABLE_DOCLING: bool = False
+    # Docling is observational only today; failures must not fail the core PDF ingestion path.
+    INGESTION_DOCLING_STRICT: bool = False
+    INGESTION_MIN_TEXT_CHARS: int = 32
+    INGESTION_MIN_NON_EMPTY_PAGE_RATIO: float = 0.10
+    INGESTION_EMBEDDING_BATCH_SIZE: int = 64
+
+    # -- Embeddings ---------------------------------------------------------
+    # "local" (default): dependency-free TF-IDF feature-hashing vectors
+    #   (no API key, no network) -- ideal for the demo deployment.
+    # "remote": litellm-backed embeddings using EMBEDDING_MODEL below.
+    EMBEDDING_PROVIDER: str = "local"
+
+    # Any litellm-supported embedding model id (e.g. "text-embedding-3-small",
+    # "mistral/mistral-embed", "gemini/text-embedding-004"). Must return
+    # vectors of app.core.constants.EMBEDDING_DIMENSIONS length.
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
+
+    # -- Retrieval ------------------------------------------------------------
+    RETRIEVAL_TOP_K: int = 6
+
+    # -- Answer generation / validation retry loop --------------------------
+    # Maximum attempts of (retrieve -> generate -> validate) per question
+    # before giving up and returning an honest "insufficient evidence"
+    # answer instead of an unsupported one. Mirrors
+    # RecoveryPlannerConfig.max_attempts on the ingestion side.
+    QA_MAX_ATTEMPTS: int = 3
+    QA_MAX_TOP_K: int = 20
 
 
 @lru_cache

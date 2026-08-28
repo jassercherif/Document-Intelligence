@@ -1,0 +1,27 @@
+INFO:     Will watch for changes in these directories: ['C:\\Users\\jcherif\\Desktop\\Folder\\Training\\p\\python\\fastapi\\try\\bymyself\\fast\\f1\\Document-Intelligence\\server']
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [42756] using WatchFiles
+INFO:     Started server process [32720]
+INFO:     Waiting for application startup.
+2026-08-27 15:33:25,905 INFO    documentai.db.migrations -- Applying database migrations
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+WARNING:  WatchFiles detected changes in 'e2e_smoke.py'. Reloading...
+WARNING:  WatchFiles detected changes in 'app\services\documents\document_processing_service.py'. Reloading...
+Process SpawnProcess-2:
+Traceback (most recent call last):
+  File "C:\Users\jcherif\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\multiprocessing\process.py", line 314, in _bootstrap
+    self.run()
+  File "C:\Users\jcherif\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\multiprocessing\process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "C:\Users\jcherif\Desktop\Folder\Training\p\python\fastapi\try\bymyself\fast\f1\Document-Intelligence\server\.venv\Lib\site-packages\uvicorn\_subprocess.py", line 73, in subprocess_started
+    sys.stdin = os.fdopen(stdin_fileno)  # pragma: full coverage
+                ^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen os>", line 1066, in fdopen
+  File "<frozen codecs>", line 309, in __init__
+KeyboardInterrupt
+INFO:     Started server process [22216]
+INFO:     Waiting for application startup.
+2026-08-27 15:38:09,790 INFO    documentai.db.migrations -- Applying database migrations
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.

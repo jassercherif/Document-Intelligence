@@ -39,10 +39,12 @@ from app.core.dependencies import (
     client_info,
     oauth2_scheme,
 )
+from app.core.rate_limit import SlidingWindowRateLimiter, rate_limit
 from app.core.security import (
     InvalidTokenError,
     decode_access_token,
 )
+from app.core.settings import get_settings
 from app.schemas.auth import (
     LogoutRequest,
     MessageResponse,
@@ -58,6 +60,15 @@ from app.services.authentication.auth_service import (
 
 
 logger = logging.getLogger("documentai.auth")
+
+# One shared limiter instance per process; credential endpoints are
+# the brute-force surface, so they get the strict budget.
+_auth_limiter = SlidingWindowRateLimiter(
+    max_requests=get_settings().AUTH_RATE_LIMIT_REQUESTS,
+    window_seconds=get_settings().AUTH_RATE_LIMIT_WINDOW_SECONDS,
+)
+
+require_auth_rate_limit = rate_limit(_auth_limiter)
 
 
 router = APIRouter(
@@ -146,6 +157,7 @@ def _extract_session_id_from_token(
 )
 async def register(
     data: RegisterRequest,
+    _rate_limit: None = Depends(require_auth_rate_limit),
     service: AuthenticationService = Depends(
         get_authentication_service,
     ),
@@ -186,6 +198,7 @@ async def register(
 async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     request_info: dict = Depends(client_info),
+    _rate_limit: None = Depends(require_auth_rate_limit),
     service: AuthenticationService = Depends(
         get_authentication_service,
     ),
@@ -225,6 +238,7 @@ async def login(
 async def refresh(
     data: RefreshRequest,
     request_info: dict = Depends(client_info),
+    _rate_limit: None = Depends(require_auth_rate_limit),
     service: AuthenticationService = Depends(
         get_authentication_service,
     ),
