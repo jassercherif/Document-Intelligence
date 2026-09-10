@@ -120,9 +120,19 @@ async def process_document(
         ) from exc
 
     except DocumentProcessingFailedError as exc:
+        detail: str | dict = {
+            "error": "ingestion_failed",
+            "message": str(exc),
+        }
+
+        # Attach the structured diagnostic report when available so
+        # clients can see exactly why ingestion failed.
+        if exc.report is not None:
+            detail["report"] = exc.report.model_dump(mode="json")
+
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
+            detail=detail,
         ) from exc
 
     if outcome is None:

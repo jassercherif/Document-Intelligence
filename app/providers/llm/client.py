@@ -24,6 +24,7 @@ logger = logging.getLogger("documentai.providers.llm")
 # (e.g. `response_format` on providers without JSON mode) instead of
 # raising, which keeps this client provider-agnostic.
 litellm.drop_params = True
+litellm.suppress_debug_info = True
 
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
 

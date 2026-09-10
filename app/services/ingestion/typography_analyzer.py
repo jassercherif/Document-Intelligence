@@ -32,6 +32,9 @@ from app.services.ingestion.schemas import (
     TypographyStrength,
     TypographyStyle,
 )
+from app.services.ingestion.text_filters import (
+    is_toc_leader_line,
+)
 
 
 class TypographyAnalyzer:
@@ -382,6 +385,12 @@ class TypographyAnalyzer:
                 continue
 
             if len(text.split()) > self.MAX_HEADING_WORDS:
+                continue
+
+            # Table-of-contents leader lines (". . . . .") and TOC
+            # entries visually tied to them are never headings; they
+            # merely repeat real titles from an earlier page.
+            if is_toc_leader_line(element.text):
                 continue
 
             score = 0.0

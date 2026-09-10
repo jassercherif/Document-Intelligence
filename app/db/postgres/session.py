@@ -1,5 +1,16 @@
+import warnings
+from sqlalchemy.exc import SAWarning
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from app.core.settings import get_settings
+
+# Suppress the harmless "Session's state has been changed on a non-active
+# transaction" warning emitted during startup when the engine is first
+# touched outside an explicit transaction boundary.
+warnings.filterwarnings(
+    "ignore",
+    message="Session's state has been changed on a non-active transaction",
+    category=SAWarning,
+)
 
 # -------------------------
 # Engine

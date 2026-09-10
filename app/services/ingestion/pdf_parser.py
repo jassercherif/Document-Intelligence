@@ -179,7 +179,7 @@ class PDFParser:
                         raise
                     logger.exception(
                         "Optional Docling conversion failed; continuing with PyMuPDF ingestion",
-                        extra={"filename": filename},
+                        extra={"pdf_filename": filename},
                     )
 
             # ----------------------------------------------------------
@@ -235,7 +235,7 @@ class PDFParser:
             logger.info(
                 "PDF parsed",
                 extra={
-                    "filename": filename,
+                    "pdf_filename": filename,
                     "page_count": page_count,
                     "non_empty_pages": non_empty_page_count,
                     "character_count": character_count,
@@ -266,12 +266,13 @@ class PDFParser:
             logger.exception(
                 "PDF parsing failed",
                 extra={
-                    "filename": filename,
+                    "pdf_filename": filename,
                 },
             )
 
             raise DocumentParsingError(
-                "Failed to parse the PDF document."
+                f"Failed to parse the PDF document: "
+                f"{type(exc).__name__}: {exc}"
             ) from exc
 
         finally:
@@ -369,7 +370,7 @@ class PDFParser:
         logger.info(
             "Docling conversion completed",
             extra={
-                "filename": filename,
+                "pdf_filename": filename,
                 "structural_labels": structural_label_count,
             },
         )

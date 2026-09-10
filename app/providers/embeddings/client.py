@@ -20,6 +20,7 @@ logger = logging.getLogger("documentai.providers.embeddings")
 # (e.g. `dimensions` on non-OpenAI models) instead of raising, which
 # keeps this client provider-agnostic.
 litellm.drop_params = True
+litellm.suppress_debug_info = True
 
 
 class EmbeddingError(Exception):

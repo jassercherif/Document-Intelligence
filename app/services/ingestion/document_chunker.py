@@ -53,7 +53,7 @@ from __future__ import annotations
 
 import bisect
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.services.ingestion.chunk_schemas import (
     ChunkKind,
@@ -69,6 +69,10 @@ from app.services.ingestion.schemas import (
     OutlineSource,
     ParsedDocument,
     TextElement,
+)
+from app.services.ingestion.text_filters import (
+    is_toc_leader_line,
+    strip_toc_leaders,
 )
 
 logger = logging.getLogger(
@@ -336,7 +340,15 @@ class HierarchicalChunker:
 
         normalized_title = _normalize_text(node.title)
 
-        # 2. Exact text match within the node's page window.
+        # 2. Exact text match. Documents routinely repeat section
+        #    titles inside their own table of contents (which sits on
+        #    an *earlier* page than the real heading) and in body
+        #    cross-references (which sit on *later* pages), so matching
+        #    is restricted to the node's own page. A TOC copy of the
+        #    title can no longer capture the anchor and replace the
+        #    section body with dot-leader noise, and a later prose
+        #    mention of the title can no longer push the anchor past
+        #    the real heading.
         if normalized_title:
             for index in range(cursor, len(elements)):
                 element = elements[index]
@@ -344,9 +356,32 @@ class HierarchicalChunker:
                 if element.page_number > node.page_number:
                     break
 
+                if element.page_number < node.page_number:
+                    continue
+
                 if (
                     _normalize_text(element.text)
                     == normalized_title
+                ):
+                    return index
+
+            # 2b. Containment match on the node's own page. The
+            #     typography reconstructor strips leading numbering
+            #     ("1.1 Document Metadata" -> "Document Metadata"),
+            #     so the element text may carry a prefix.
+            for index in range(cursor, len(elements)):
+                element = elements[index]
+
+                if element.page_number > node.page_number:
+                    break
+
+                if element.page_number < node.page_number:
+                    continue
+
+                element_text = _normalize_text(element.text)
+
+                if element_text.endswith(normalized_title) and (
+                    len(normalized_title) >= 4
                 ):
                     return index
 
@@ -774,14 +809,31 @@ class DocumentChunker:
 def _flatten_elements(
     parsed_document: ParsedDocument,
 ) -> list[TextElement]:
-    """All non-empty text elements in reading order."""
+    """All non-empty text elements in reading order.
+
+    Table-of-contents leader lines (``.  .  .  .  .``) are dropped and
+    leader runs attached to real text are stripped: they carry no
+    semantic content and would otherwise pollute the retrieval index.
+    """
 
     elements: list[TextElement] = []
 
     for page in parsed_document.pages:
         for element in page.elements:
-            if element.text.strip():
-                elements.append(element)
+            text = element.text.strip()
+
+            if not text:
+                continue
+
+            if is_toc_leader_line(text):
+                continue
+
+            cleaned = strip_toc_leaders(text)
+
+            if cleaned != text:
+                element = replace(element, text=cleaned)
+
+            elements.append(element)
 
     return elements
 

@@ -42,6 +42,10 @@ from __future__ import annotations
 import logging
 
 from app.services.ingestion.exceptions import DocumentParsingError
+from app.services.ingestion.outline_enricher import (
+    OutlineEnricher,
+    count_outline_nodes,
+)
 from app.services.ingestion.outline_reconstructor import (
     OutlineReconstructor,
 )
@@ -103,6 +107,7 @@ class IngestionPipeline:
             _DEFAULT_PARAMETERS
         ),
         enable_typography_analysis: bool = True,
+        enable_outline_enrichment: bool = True,
     ) -> None:
         self.pdf_parser = pdf_parser or PDFParser()
 
@@ -122,6 +127,16 @@ class IngestionPipeline:
         self.enable_typography_analysis = (
             enable_typography_analysis
         )
+
+        # When True (default), a *validated* embedded outline is
+        # augmented with typography-derived headings the bookmarks
+        # omitted (e.g. numbered subsections). The merged outline is
+        # re-validated and only kept when strictly larger.
+        self.enable_outline_enrichment = (
+            enable_outline_enrichment
+        )
+
+        self.outline_enricher = OutlineEnricher()
 
     # ==================================================================
     # Public API
@@ -347,6 +362,83 @@ class IngestionPipeline:
 
         if not validation.is_valid:
             return None, validation
+
+        # ----------------------------------------------------------------
+        # Enrichment: the bookmarks may cover only part of the real
+        # hierarchy (generators often skip subsections). Merge
+        # typography-derived headings into the validated outline and
+        # keep the merge only when it validates and is strictly
+        # larger. Any failure keeps the embedded outline untouched.
+        # ----------------------------------------------------------------
+
+        if self.enable_outline_enrichment:
+            enriched_nodes = self.outline_enricher.enrich(
+                parsed_document,
+                outline.nodes,
+            )
+
+            if enriched_nodes:
+                enriched_outline = DocumentOutline(
+                    nodes=enriched_nodes,
+                    source=OutlineSource.EXISTING,
+                    confidence=1.0,
+                    is_valid=False,
+                )
+
+                enriched_validation = (
+                    self.outline_validator.validate(
+                        enriched_outline
+                    )
+                )
+
+                if (
+                    enriched_validation.is_valid
+                    and count_outline_nodes(enriched_nodes)
+                    > count_outline_nodes(outline.nodes)
+                ):
+                    enriched_outline.is_valid = True
+
+                    logger.info(
+                        "Embedded outline accepted after "
+                        "typography enrichment",
+                        extra={
+                            "original_nodes": (
+                                count_outline_nodes(
+                                    outline.nodes
+                                )
+                            ),
+                            "enriched_nodes": (
+                                count_outline_nodes(
+                                    enriched_nodes
+                                )
+                            ),
+                            "score": enriched_validation.score,
+                        },
+                    )
+
+                    return (
+                        IngestionOutlineResult(
+                            outline=enriched_outline,
+                            validation=enriched_validation,
+                            succeeded=True,
+                            attempts=[],
+                            existing_outline_validation=(
+                                validation
+                            ),
+                        ),
+                        validation,
+                    )
+
+                logger.info(
+                    "Enriched outline rejected; keeping the "
+                    "original embedded outline.",
+                    extra={
+                        "is_valid": (
+                            enriched_validation.is_valid
+                        ),
+                        "score": enriched_validation.score,
+                    },
+                )
 
         outline.is_valid = True
 

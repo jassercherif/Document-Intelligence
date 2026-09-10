@@ -30,6 +30,38 @@ CHUNK_PREVIEW_LIMIT = 12
 CHUNK_SNIPPET_CHARS = 280
 
 
+def _classify_error(exc: BaseException) -> str:
+    """Map an exception to a machine-readable error code."""
+    from app.services.ingestion.exceptions import (
+        DocumentPageLimitExceeded,
+        DocumentParsingError,
+        DocumentTooLargeError,
+        IngestionError,
+        UnsupportedDocumentError,
+    )
+
+    if isinstance(exc, DocumentPageLimitExceeded):
+        return "page_limit_exceeded"
+    if isinstance(exc, DocumentTooLargeError):
+        return "document_too_large"
+    if isinstance(exc, UnsupportedDocumentError):
+        return "unsupported_document"
+    if isinstance(exc, DocumentParsingError):
+        msg = str(exc).lower()
+        if "empty" in msg:
+            return "empty_document"
+        if "not a pdf" in msg:
+            return "not_a_pdf"
+        if "too little" in msg or "insufficient text" in msg:
+            return "no_extractable_text"
+        if "too many pages" in msg:
+            return "page_limit_exceeded"
+        return "parsing_failed"
+    if isinstance(exc, IngestionError):
+        return "ingestion_error"
+    return "unexpected_error"
+
+
 class ValidationIssueResponse(BaseModel):
 
     code: str
@@ -190,6 +222,24 @@ def strategy_value(stats: ChunkingStats) -> str:
     return stats.strategy.value
 
 
+class IngestionErrorDetail(BaseModel):
+    """Structured error information when ingestion fails."""
+
+    error_code: str = Field(
+        description="Machine-readable error code, e.g. 'parsing_failed', 'page_limit_exceeded', 'no_extractable_text'.",
+    )
+    error_type: str = Field(
+        description="Exception class name, e.g. 'DocumentParsingError'.",
+    )
+    error_message: str = Field(
+        description="Human-readable description of what went wrong.",
+    )
+    traceback: str | None = Field(
+        default=None,
+        description="Python traceback (only included when DEBUG=True).",
+    )
+
+
 class IngestionReportResponse(BaseModel):
     """Full observable outcome of ingesting one document."""
 
@@ -218,6 +268,9 @@ class IngestionReportResponse(BaseModel):
 
     # Chunking.
     chunking: ChunkingReportResponse
+
+    # Error details (populated only when status == FAILED).
+    error: IngestionErrorDetail | None = None
 
     @classmethod
     def build(
@@ -286,5 +339,77 @@ class IngestionReportResponse(BaseModel):
             chunking=ChunkingReportResponse.from_domain(
                 chunk_stats,
                 chunks,
+            ),
+        )
+
+    @classmethod
+    def build_failure(
+        cls,
+        *,
+        document_id: UUID,
+        filename: str,
+        exc: BaseException,
+        include_traceback: bool = False,
+    ) -> "IngestionReportResponse":
+        """Build a failure report with structured error details.
+
+        Called when ingestion raises an exception; the document is
+        already marked FAILED by the caller.
+        """
+        import traceback as _tb
+
+        error_code = _classify_error(exc)
+        error_type = type(exc).__name__
+        error_message = str(exc)
+
+        tb_text = None
+        if include_traceback:
+            tb_text = "".join(
+                _tb.format_exception(type(exc), exc, exc.__traceback__)
+            )
+
+        return cls(
+            document_id=document_id,
+            filename=filename,
+            status=DocumentStatus.FAILED,
+            page_count=0,
+            has_text=False,
+            has_typography=False,
+            has_embedded_toc=False,
+            non_empty_page_count=0,
+            empty_page_count=0,
+            character_count=0,
+            word_count=0,
+            succeeded=False,
+            outline_source="none",
+            outline_confidence=0.0,
+            outline_tree=[],
+            validation=OutlineValidationResponse(
+                is_valid=False,
+                score=0.0,
+                checked_nodes=0,
+                max_depth=0,
+                duplicate_count=0,
+                error_count=1,
+                warning_count=0,
+                issues=[],
+            ),
+            chunking=ChunkingReportResponse(
+                strategy="none",
+                chunk_count=0,
+                section_count=0,
+                empty_section_count=0,
+                oversized_split_count=0,
+                source_element_count=0,
+                source_character_count=0,
+                chunk_character_count=0,
+                character_ratio=0.0,
+                previews=[],
+            ),
+            error=IngestionErrorDetail(
+                error_code=error_code,
+                error_type=error_type,
+                error_message=error_message,
+                traceback=tb_text,
             ),
         )

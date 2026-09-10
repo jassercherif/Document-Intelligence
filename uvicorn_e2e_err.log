@@ -1,0 +1,5 @@
+INFO:     Started server process [41720]
+INFO:     Waiting for application startup.
+2026-09-01 17:56:21,620 INFO    documentai.db.migrations -- Applying database migrations
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.

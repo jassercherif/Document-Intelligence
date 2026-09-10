@@ -64,6 +64,7 @@ from app.services.ingestion.schemas import (
     IngestionOutlineResult,
     ParsedDocument,
 )
+from app.schemas.ingestion import IngestionReportResponse
 
 logger = logging.getLogger(
     "documentai.documents.processing"
@@ -75,7 +76,21 @@ class DocumentProcessingConflictError(Exception):
 
 
 class DocumentProcessingFailedError(Exception):
-    """Raised when ingestion failed; the document is marked FAILED."""
+    """Raised when ingestion failed; the document is marked FAILED.
+
+    Carries an `IngestionReportResponse` (via `report`) with
+    structured diagnostic details so callers can surface exactly why
+    ingestion failed.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        report: IngestionReportResponse | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.report = report
 
 
 @dataclass(slots=True)
@@ -169,7 +184,7 @@ class DocumentProcessingService:
             "Document processing started",
             extra={
                 "document_id": str(document.id),
-                "filename": document.filename,
+                "pdf_filename": document.filename,
                 "size_bytes": len(content),
             },
         )
@@ -196,16 +211,23 @@ class DocumentProcessingService:
                 document, DocumentStatus.FAILED
             )
 
-            logger.warning(
+            logger.exception(
                 "Document processing failed",
                 extra={
                     "document_id": str(document.id),
+                    "pdf_filename": document.filename,
                     "error": str(exc),
                 },
             )
 
+            failure_report = self._build_failure_report(
+                document=document,
+                exc=exc,
+            )
+
             raise DocumentProcessingFailedError(
-                f"Ingestion failed: {exc}"
+                f"Ingestion failed: {exc}",
+                report=failure_report,
             ) from exc
 
         except Exception as exc:
@@ -218,9 +240,15 @@ class DocumentProcessingService:
                 extra={"document_id": str(document.id)},
             )
 
+            failure_report = self._build_failure_report(
+                document=document,
+                exc=exc,
+            )
+
             raise DocumentProcessingFailedError(
                 f"Ingestion failed unexpectedly: "
-                f"{type(exc).__name__}: {exc}"
+                f"{type(exc).__name__}: {exc}",
+                report=failure_report,
             ) from exc
 
         await self._transition(document, DocumentStatus.READY)
@@ -280,6 +308,26 @@ class DocumentProcessingService:
     # ==================================================================
     # Embedding + persistence (makes chunks retrievable)
     # ==================================================================
+
+    def _build_failure_report(
+        self,
+        document: Document,
+        exc: BaseException,
+    ) -> IngestionReportResponse:
+        """Build a structured failure report for a failed ingestion.
+
+        Only the traceback is gated on DEBUG so non-debug logs and
+        API responses stay free of internal stack frames in production.
+        """
+        return IngestionReportResponse.build_failure(
+            document_id=document.id,
+            filename=document.filename,
+            exc=exc,
+            include_traceback=(
+                document
+                and bool(get_settings().DEBUG)
+            ),
+        )
 
     async def _persist_sections(
         self,

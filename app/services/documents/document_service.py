@@ -81,7 +81,7 @@ class DocumentService:
             await self.db.rollback()
             logger.exception(
                 "Failed to create document",
-                extra={"user_id": str(user.id), "filename": file.filename},
+                extra={"user_id": str(user.id), "pdf_filename": file.filename},
             )
             raise
 
