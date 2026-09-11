@@ -81,15 +81,33 @@ class Settings(BaseSettings):
     # "mistral/mistral-embed"). Free-model availability rotates; these
     # were verified against https://openrouter.ai/api/v1/models.
     QUERY_ANALYSIS_MODEL: str = (
-        "openrouter/nvidia/nemotron-nano-9b-v2:free"
+        "openrouter/nex-agi/nex-n2.5-mini:free"
     )
-    GENERATION_MODEL: str = "openrouter/z-ai/glm-5.2:free"
+    GENERATION_MODEL: str = "openrouter/nex-agi/nex-n2.5-pro:free"
+    # Ordered fallback list, comma-separated, used by the retry loop's
+    # SWITCH_MODEL lever: each retry advances to the NEXT candidate so
+    # a dead/rate-limited/free-quota-exhausted model never repeats
+    # itself. Free model ids rotate on OpenRouter; when one retires
+    # replace it from https://openrouter.ai/models?pricing=free.
     GENERATION_FALLBACK_MODEL: str | None = (
-        "openrouter/nvidia/nemotron-3-super-120b-a12b:free"
+        "openrouter/nex-agi/nex-n2.5-mini:free,"
+        "openrouter/google/gemma-4-26b-a4b-it:free,"
+        "openrouter/google/gemma-4-31b-it:free"
     )
     VALIDATION_MODEL: str = (
-        "openrouter/nvidia/nemotron-nano-9b-v2:free"
+        "openrouter/nex-agi/nex-n2.5-mini:free"
     )
+
+    @property
+    def GENERATION_MODEL_CANDIDATES(self) -> list[str]:
+        """Ordered [primary, *fallbacks]; empty fallback = [primary]."""
+        primary = self.GENERATION_MODEL
+        fallbacks = [
+            model.strip()
+            for model in (self.GENERATION_FALLBACK_MODEL or "").split(",")
+            if model.strip()
+        ]
+        return [primary, *fallbacks]
 
     # API key for chat-completion calls. Passed explicitly to litellm
     # because pydantic-settings loads .env into this object only --

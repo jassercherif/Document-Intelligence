@@ -23,6 +23,9 @@ dependencies = [
     # BM25 scoring for hybrid retrieval.
     "rank_bm25>=0.2.2",
     "alembic>=1.19.1",
+    # Agentic graph orchestration for the retrieve -> generate ->
+    # validate retry loop (see app/workflows/qa_graph.py).
+    "langgraph>=1.0",
 ]
 
 [project.optional-dependencies]

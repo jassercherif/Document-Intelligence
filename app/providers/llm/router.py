@@ -40,5 +40,15 @@ class LLMRouter:
 
         return None
 
+    def get_generation_candidates(self) -> list[str]:
+        """Ordered list of candidate generation models, primary first.
+
+        The retry loop advances to the next candidate on each
+        SWITCH_MODEL, so consecutive attempts never re-use a model
+        that already failed (transport error, rate limit, or a
+        retired free-model id).
+        """
+        return self.settings.GENERATION_MODEL_CANDIDATES
+
 
 llm_router = LLMRouter()

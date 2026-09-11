@@ -87,3 +87,49 @@ export async function errorMessage(response, fallback) {
 
     return fallback;
 }
+
+/**
+ * Read an SSE-style stream (POST, so fetch-based rather than
+ * EventSource) and invoke `onEvent` for every parsed JSON envelope.
+ *
+ * Lines must look like `data: <json>`. Resolves when the stream
+ * closes; throws `Error` when the response status is not OK or the
+ * stream itself fails. Auth + silent refresh reuse `api`.
+ */
+export async function apiStream(url, options = {}, onEvent) {
+    const response = await api(url, {
+        ...options,
+        headers: {
+            ...(options.headers || {}),
+            "Accept": "text/event-stream"
+        }
+    });
+
+    if (!response.ok) {
+        throw new Error(await errorMessage(response, "Question failed"));
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        let lineEnd;
+
+        // Each SSE event ends with a blank line; parse every complete
+        // `data: ...` line as it arrives so the UI updates live.
+        while ((lineEnd = buffer.indexOf("\n")) !== -1) {
+            const line = buffer.slice(0, lineEnd).trim();
+            buffer = buffer.slice(lineEnd + 1);
+
+            if (!line.startsWith("data:")) continue;
+
+            onEvent(JSON.parse(line.slice(5).trim()));
+        }
+    }
+}

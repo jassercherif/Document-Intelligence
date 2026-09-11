@@ -15,7 +15,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from app.providers.llm.router import LLMRouter, LLMTask, llm_router
+from app.providers.llm.router import LLMRouter, llm_router
+from app.services.generation.prompt_rules import (
+    is_whole_document_question,
+)
 from app.services.retrieval.schemas import RetrievalMethod, RetrievalScope
 from app.services.retrieval.scope_navigation import (
     best_child_by_keyword_overlap,
@@ -26,6 +29,33 @@ from app.services.validation.schemas import (
     AnswerValidationIssueCode,
     AnswerValidationResult,
 )
+
+
+def _next_model(
+    candidates: list[str], current_model: str
+) -> str | None:
+    """The next candidate after `current_model` in the ordered list.
+
+    Strictly advances (never re-picks an already-used model) and
+    returns None once the list is exhausted, so the SWITCH_MODEL
+    lever always changes the model AND the loop always terminates.
+    """
+    if not candidates:
+        return None
+
+    try:
+        index = candidates.index(current_model)
+    except ValueError:
+        # Current model is not in the candidate list (custom test
+        # model): start from the first configured candidate.
+        index = -1
+
+    next_index = index + 1
+
+    if next_index >= len(candidates):
+        return None
+
+    return candidates[next_index]
 
 # Issues that point at bad/insufficient *retrieval* -- the fix is a
 # different search (narrower, broader, or a different strategy
@@ -44,6 +74,10 @@ _GENERATION_DEFECT_CODES = frozenset(
     {
         AnswerValidationIssueCode.EMPTY_ANSWER,
         AnswerValidationIssueCode.UNSUPPORTED_CITATION_INDEX,
+        # A whole-document answer that cites only one of several
+        # sections is a breadth defect of the generator, not a search
+        # problem: the evidence already contained every section.
+        AnswerValidationIssueCode.WHOLE_DOCUMENT_COVERAGE_MISMATCH,
     }
 )
 
@@ -113,9 +147,36 @@ class AnswerRetryPlanner:
             )
 
         codes = validation.issue_codes()
-        fallback_model = self.router.get_fallback_model(
-            LLMTask.GENERATION
+        next_model = _next_model(
+            self.router.get_generation_candidates(), current_model
         )
+        broad = (
+            current_method == RetrievalMethod.HIERARCHICAL
+            and is_whole_document_question(question)
+        )
+        prefix = current_scope.section_path_prefix
+
+        # ----------------------------------------------------------------
+        # Whole-document questions must never be answered from, or get
+        # stuck in, a single section. Before any other lever, pull the
+        # scope back to the document root so the evidence can cover
+        # every section.
+        # ----------------------------------------------------------------
+        if (
+            broad
+            and prefix
+            and () not in current_scope.tried_prefixes
+        ):
+            return AnswerRecoveryDecision(
+                action=AnswerRecoveryActionType.WIDEN_SECTION,
+                reason=(
+                    "The question spans the whole document but "
+                    "retrieval is scoped to "
+                    f"'{' > '.join(prefix)}'; widening to the "
+                    "document root so every section is in evidence."
+                ),
+                next_scope=current_scope.moved_to(()),
+            )
 
         # ----------------------------------------------------------------
         # Priority 1: pure generation defects (contract violations) --
@@ -126,16 +187,16 @@ class AnswerRetryPlanner:
         if codes & _GENERATION_DEFECT_CODES and not (
             codes & _RETRIEVAL_QUALITY_CODES
         ):
-            if fallback_model and fallback_model != current_model:
+            if next_model is not None:
                 return AnswerRecoveryDecision(
                     action=AnswerRecoveryActionType.SWITCH_MODEL,
                     reason=(
                         "The answer violated the output contract "
                         f"(model '{current_model}'); retrying "
                         f"generation with fallback model "
-                        f"'{fallback_model}'."
+                        f"'{next_model}'."
                     ),
-                    next_model=fallback_model,
+                    next_model=next_model,
                 )
 
             return AnswerRecoveryDecision(
@@ -153,36 +214,36 @@ class AnswerRetryPlanner:
 
         if codes & _RETRIEVAL_QUALITY_CODES:
             if current_method == RetrievalMethod.HIERARCHICAL:
-                prefix = current_scope.section_path_prefix
+                children = children_of(prefix, available_section_paths)
 
-                children = children_of(
-                    prefix, available_section_paths
-                )
                 untried_children = [
                     child
                     for child in children
                     if child not in current_scope.tried_prefixes
                 ]
-                best_child = best_child_by_keyword_overlap(
-                    question, untried_children
-                )
 
-                if best_child is not None:
-                    return AnswerRecoveryDecision(
-                        action=(
-                            AnswerRecoveryActionType.NARROW_SECTION
-                        ),
-                        reason=(
-                            "Evidence under "
-                            f"'{' > '.join(prefix) or 'the document root'}' "
-                            "did not ground the answer; descending "
-                            "into the more specific section "
-                            f"'{' > '.join(best_child)}'."
-                        ),
-                        next_scope=current_scope.moved_to(
-                            best_child
-                        ),
+                if not broad:
+                    best_child = best_child_by_keyword_overlap(
+                        question, untried_children
                     )
+
+                    if best_child is not None:
+                        return AnswerRecoveryDecision(
+                            action=(
+                                AnswerRecoveryActionType
+                                .NARROW_SECTION
+                            ),
+                            reason=(
+                                "Evidence under "
+                                f"'{' > '.join(prefix) or 'the document root'}' "
+                                "did not ground the answer; descending "
+                                "into the more specific section "
+                                f"'{' > '.join(best_child)}'."
+                            ),
+                            next_scope=current_scope.moved_to(
+                                best_child
+                            ),
+                        )
 
                 parent = parent_of(prefix)
 
@@ -197,6 +258,21 @@ class AnswerRetryPlanner:
                             f"'{' > '.join(parent) or 'the document root'}'."
                         ),
                         next_scope=current_scope.moved_to(parent),
+                    )
+
+                if current_scope.top_k < self.config.max_top_k:
+                    return AnswerRecoveryDecision(
+                        action=(
+                            AnswerRecoveryActionType.WIDEN_SECTION
+                        ),
+                        reason=(
+                            "Hierarchical evidence did not ground the "
+                            "answer; expanding the candidate pool to "
+                            f"{current_scope.top_k + self.config.top_k_step}."
+                        ),
+                        next_scope=current_scope.with_expanded_top_k(
+                            self.config.top_k_step
+                        ),
                     )
 
                 return AnswerRecoveryDecision(
@@ -224,19 +300,19 @@ class AnswerRetryPlanner:
                 )
 
         # ----------------------------------------------------------------
-        # Priority 3: retrieval-side options exhausted -- try a
-        # different model as the last concrete lever.
+        # Priority 3: retrieval-side options exhausted -- switch to the
+        # next generation model as the last concrete lever.
         # ----------------------------------------------------------------
 
-        if fallback_model and fallback_model != current_model:
+        if next_model is not None:
             return AnswerRecoveryDecision(
                 action=AnswerRecoveryActionType.SWITCH_MODEL,
                 reason=(
                     "Retrieval-side options are exhausted; "
                     "retrying generation with fallback model "
-                    f"'{fallback_model}'."
+                    f"'{next_model}'."
                 ),
-                next_model=fallback_model,
+                next_model=next_model,
             )
 
         return AnswerRecoveryDecision(

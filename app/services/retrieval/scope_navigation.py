@@ -49,6 +49,13 @@ def best_child_by_keyword_overlap(
     inside the retry loop, where an extra LLM round-trip per attempt
     would add cost and latency for a decision a simple keyword match
     already handles well (heading titles are short, high-signal text).
+
+    Returns `None` when NO child shares a token with the question.
+    Descending with zero lexical evidence of specificity is how broad
+    questions ("summarize the document") used to be funneled into the
+    alphabetically-first section; now such questions stay at the
+    current (wider) scope, where whole-document evidence is already
+    available.
     """
 
     if not children:
@@ -60,5 +67,8 @@ def best_child_by_keyword_overlap(
         return len(question_tokens & set(tokenize(path[-1])))
 
     ranked = sorted(children, key=overlap, reverse=True)
+
+    if overlap(ranked[0]) == 0:
+        return None
 
     return ranked[0]

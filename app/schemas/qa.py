@@ -46,6 +46,16 @@ class QAAttemptResponse(BaseModel):
     decision_reason: str
 
 
+class EvidenceResponse(BaseModel):
+    source_id: int
+    breadcrumb: str
+    page_start: int
+    page_end: int
+    snippet: str = Field(
+        ..., description="First 200 chars of the retrieved chunk."
+    )
+
+
 class AskResponse(BaseModel):
     conversation_id: UUID
     question: str
@@ -55,6 +65,28 @@ class AskResponse(BaseModel):
     succeeded: bool
     citations: list[CitationResponse]
     attempts: list[QAAttemptResponse]
+    retrieval_method: str = Field(
+        ...,
+        description=(
+            "Final retrieval method used: HIERARCHICAL or HYBRID."
+        ),
+    )
+    section_scope: str = Field(
+        ...,
+        description=(
+            "Final section scope, e.g. '(whole document)' or "
+            "'Chapter1 > Alpha'."
+        ),
+    )
+    evidence: list[EvidenceResponse] = Field(
+        default_factory=list,
+        description=(
+            "Source chunks used to ground the final answer."
+        ),
+    )
+    attempt_count: int = Field(
+        ..., description="Total attempts (including final)."
+    )
 
     @classmethod
     def build(
@@ -62,7 +94,22 @@ class AskResponse(BaseModel):
         conversation_id: UUID,
         outcome: QAOutcome,
     ) -> "AskResponse":
+        final_attempt = (
+            outcome.attempts[-1] if outcome.attempts else None
+        )
+
         evidence = outcome.final_evidence
+
+        evidence_responses = [
+            EvidenceResponse(
+                source_id=index + 1,
+                breadcrumb=chunk.chunk.breadcrumb,
+                page_start=chunk.chunk.page_start,
+                page_end=chunk.chunk.page_end,
+                snippet=chunk.chunk.text[:200],
+            )
+            for index, chunk in enumerate(evidence)
+        ]
 
         citations = [
             CitationResponse(
@@ -114,4 +161,16 @@ class AskResponse(BaseModel):
             succeeded=outcome.succeeded,
             citations=citations,
             attempts=attempts,
+            retrieval_method=(
+                final_attempt.method.value if final_attempt else "unknown"
+            ),
+            section_scope=(
+                " > ".join(
+                    final_attempt.scope.section_path_prefix
+                )
+                or "(whole document)"
+                if final_attempt else "(whole document)"
+            ),
+            evidence=evidence_responses,
+            attempt_count=len(outcome.attempts),
         )

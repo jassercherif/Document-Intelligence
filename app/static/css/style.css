@@ -2946,3 +2946,183 @@ a {
     color:
         #ffb8bd;
 }
+
+/* =========================================================
+   LIVE PROGRESS (streamed answer stages)
+========================================================= */
+
+.qa-progress {
+    display: flex;
+    flex-direction: column;
+
+    gap: 6px;
+
+    max-width: 780px;
+
+    margin-top: 4px;
+
+    padding: 13px 16px;
+
+    background:
+        rgba(255, 255, 255, 0.02);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: 10px;
+}
+
+.progress-line {
+    display: flex;
+    align-items: center;
+
+    gap: 9px;
+
+    color: var(--muted);
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.progress-line.active {
+    color: var(--text);
+
+    font-weight: 600;
+}
+
+.progress-spinner {
+    flex: none;
+
+    width: 13px;
+    height: 13px;
+
+    border:
+        2px solid rgba(66, 214, 195, 0.25);
+
+    border-top-color:
+        var(--primary);
+
+    border-radius:
+        50%;
+
+    animation:
+        progressSpin 0.8s linear infinite;
+}
+
+.progress-check {
+    flex: none;
+
+    width: 13px;
+    height: 13px;
+
+    border-radius:
+        50%;
+
+    color: var(--primary);
+
+    background:
+        rgba(66, 214, 195, 0.14);
+
+    font-size: 9px;
+    font-weight: 900;
+    line-height: 13px;
+    text-align: center;
+}
+
+.progress-check::before {
+    content: "\2713";
+}
+
+@keyframes progressSpin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+/* =========================================================
+   STRATEGY BADGES
+========================================================= */
+
+.confidence-badge.strategy {
+    color: var(--blue);
+
+    background:
+        rgba(91, 182, 245, 0.12);
+
+    border:
+        1px solid rgba(91, 182, 245, 0.18);
+}
+
+.confidence-badge.scope {
+    color: var(--orange);
+
+    background:
+        rgba(244, 184, 106, 0.12);
+
+    border:
+        1px solid rgba(244, 184, 106, 0.18);
+
+    max-width: 260px;
+
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+
+    white-space: nowrap;
+}
+
+/* =========================================================
+   EVIDENCE PANEL
+========================================================= */
+
+.evidence-block {
+    margin-top: 12px;
+}
+
+.evidence-block summary {
+    color: var(--dim);
+
+    cursor: pointer;
+
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.evidence-list {
+    display: flex;
+    flex-direction: column;
+
+    gap: 8px;
+
+    margin-top: 8px;
+}
+
+.evidence-item {
+    padding: 10px 14px;
+
+    background:
+        rgba(255, 255, 255, 0.02);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: 10px;
+}
+
+.evidence-meta {
+    margin-bottom: 4px;
+
+    color: var(--primary);
+
+    font-family: "JetBrains Mono", monospace;
+
+    font-size: 10px;
+}
+
+.evidence-snippet {
+    color: var(--muted);
+
+    font-size: 12px;
+    line-height: 1.6;
+}

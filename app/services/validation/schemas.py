@@ -11,6 +11,9 @@ class AnswerValidationIssueCode(StrEnum):
     UNCITED_FACTUAL_ANSWER = "uncited_factual_answer"
     UNSUPPORTED_CITATION_INDEX = "unsupported_citation_index"
     QUOTE_NOT_FOUND_IN_SOURCE = "quote_not_found_in_source"
+    WHOLE_DOCUMENT_COVERAGE_MISMATCH = (
+        "whole_document_coverage_mismatch"
+    )
 
 
 class AnswerValidationSeverity(StrEnum):

@@ -1,7 +1,7 @@
 /* Question answering: chat thread, citations, retry timeline,
    durable conversations. */
 
-import { CONV_API, DOC_API, api } from "./api.js";
+import { CONV_API, DOC_API, api, apiStream } from "./api.js";
 import { escapeHtml, shimmer } from "./ui.js";
 
 const qaThread = () => document.getElementById("qaThread");
@@ -9,6 +9,16 @@ const askInput = () => document.getElementById("askInput");
 
 let activeDocumentId = null;
 let activeConversationId = null;
+
+const METHOD_LABELS = {
+    "HIERARCHICAL": "Hierarchical \u00b7 TOC",
+    "HYBRID": "Hybrid \u00b7 BM25+vector"
+};
+
+function methodLabel(method) {
+    return METHOD_LABELS[String(method || "").toUpperCase()]
+        || (method || "unknown");
+}
 
 /* Raw text per rendered answer group, keyed by group id -- used by
    the Copy buttons without re-parsing the rendered HTML. */
@@ -184,6 +194,65 @@ function linkCitationMarkers(text) {
     );
 }
 
+function renderEvidence(evidence) {
+    if (!evidence || !evidence.length) return "";
+
+    const items = evidence
+        .map((item, index) => {
+            const pages =
+                item.page_start != null && item.page_end != null
+                    ? " &middot; p." + item.page_start + "-" + item.page_end
+                    : "";
+
+            return (
+                '<li class="evidence-item">' +
+                    '<div class="evidence-meta">' +
+                        (index + 1) + ". " +
+                        escapeHtml(item.breadcrumb || "(untitled section)") +
+                        pages +
+                    "</div>" +
+                    '<div class="evidence-snippet">&ldquo;' +
+                        escapeHtml(item.snippet || "") +
+                    "&rdquo;</div>" +
+                "</li>"
+            );
+        })
+        .join("");
+
+    return (
+        '<details class="evidence-block">' +
+            "<summary>Sources (" + evidence.length + ")</summary>" +
+            '<ul class="evidence-list plain">' + items + "</ul>" +
+        "</details>"
+    );
+}
+
+function renderStrategyBadges(data) {
+    let html = "";
+
+    if (data.retrieval_method) {
+        html +=
+            '<span class="confidence-badge strategy">' +
+            escapeHtml(methodLabel(data.retrieval_method)) +
+            "</span>";
+    }
+
+    if (data.section_scope) {
+        html +=
+            '<span class="confidence-badge scope">' +
+            escapeHtml(data.section_scope) +
+            "</span>";
+    }
+
+    if (data.attempt_count > 1 && data.succeeded) {
+        html +=
+            '<span class="confidence-badge recovered">recovered after ' +
+            data.attempt_count + " attempts</span>";
+    }
+
+    return html;
+}
+
 function renderAttempts(attempts) {
     if (!attempts || !attempts.length) return "";
 
@@ -277,16 +346,19 @@ function renderAnswer(data) {
             (data.succeeded
                 ? '<span class="confidence-badge ok">grounded</span>'
                 : '<span class="confidence-badge fail">not grounded</span>') +
-            (recovered
-                ? '<span class="confidence-badge recovered">recovered after ' +
-                  data.attempts.length + " attempts</span>"
-                : "") +
+            renderStrategyBadges({
+                retrieval_method: data.retrieval_method,
+                section_scope: data.section_scope,
+                attempt_count: data.attempt_count,
+                succeeded: data.succeeded
+            }) +
             (data.answer
                 ? '<button type="button" class="copy-answer-button" ' +
                   'data-copy-id="' + groupId + '" title="Copy answer">Copy</button>'
                 : "") +
         "</div>";
 
+    html += renderEvidence(data.evidence);
     html += renderAttempts(data.attempts);
     html += "</div>";
 
@@ -330,10 +402,12 @@ function renderStoredMessage(message) {
             (message.succeeded
                 ? '<span class="confidence-badge ok">grounded</span>'
                 : '<span class="confidence-badge fail">not grounded</span>') +
-            (message.attempt_count > 1
-                ? '<span class="confidence-badge recovered">recovered after ' +
-                  message.attempt_count + " attempts</span>"
-                : "") +
+            renderStrategyBadges({
+                retrieval_method: message.retrieval_method,
+                section_scope: message.section_scope,
+                attempt_count: message.attempt_count,
+                succeeded: message.succeeded
+            }) +
         "</div>";
 
     return html;
@@ -372,60 +446,87 @@ async function askQuestion(event) {
         '<div class="qa-question pending">Q &mdash; ' +
             escapeHtml(question) +
             "</div>" +
-            '<div id="qaPending" class="shimmer-group" role="status">' +
-                '<div class="shimmer-line"></div>' +
-                '<div class="shimmer-line" style="width:70%"></div>' +
-                '<span class="pending-label">Retrieving evidence &amp; validating...</span>' +
+            '<div id="qaPending" class="qa-progress" role="status">' +
+                '<div class="progress-line active">' +
+                    '<span class="progress-spinner"></span>' +
+                    '<span id="progressLabel">Starting retrieval...</span>' +
+                "</div>" +
             "</div>"
     );
 
     scrollThread();
 
+    const progressNode = () =>
+        document.getElementById("qaPending");
+
+    const setLabel = (text) => {
+        const node = document.getElementById("progressLabel");
+        if (node) node.textContent = text;
+        scrollThread();
+    };
+
+    const addProgressLine = (text) => {
+        const node = progressNode();
+        if (!node) return;
+        node.insertAdjacentHTML(
+            "beforeend",
+            '<div class="progress-line">' +
+                '<span class="progress-check"></span>' +
+                "<span>" + escapeHtml(text) + "</span>" +
+            "</div>"
+        );
+        scrollThread();
+    };
+
+    const removeProgress = () => {
+        const node = progressNode();
+        if (node) node.remove();
+    };
+
+    const restoreButton = () => {
+        submitButton.disabled = false;
+        submitButton.textContent = "Ask";
+    };
+
+    const finish = (response) => {
+        removeProgress();
+        restoreButton();
+        activeConversationId = response.conversation_id;
+        syncHistorySelect();
+        qaThread().insertAdjacentHTML(
+            "beforeend",
+            renderAnswer(response)
+        );
+        scrollThread();
+    };
+
+    const payload = { question };
+
+    if (activeConversationId) {
+        payload.conversation_id = activeConversationId;
+    }
+
     try {
-        const payload = { question };
-
-        if (activeConversationId) {
-            payload.conversation_id = activeConversationId;
-        }
-
-        const response = await api(
-            DOC_API + "/" + activeDocumentId + "/ask",
+        await apiStream(
+            DOC_API + "/" + activeDocumentId + "/ask/stream",
             {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(payload)
-            }
+            },
+            (event) => onStreamEvent(event, {
+                setLabel,
+                addProgressLine,
+                finish
+            })
         );
 
-        const data = await response.json();
-
-        const pending = document.getElementById("qaPending");
-
-        if (pending) pending.remove();
-
-        if (!response.ok) {
-            throw new Error(
-                typeof data.detail === "string"
-                    ? data.detail
-                    : "Question failed"
-            );
-        }
-
-        activeConversationId = data.conversation_id;
-
-        // Keep the history dropdown in sync with the current thread.
-        const select = document.getElementById("historySelect");
-
-        if (select.value !== String(activeConversationId)) {
-            await loadConversationHistory();
-            select.value = String(activeConversationId);
-        }
-
-        qaThread().insertAdjacentHTML("beforeend", renderAnswer(data));
+        // Defensive: stream ended without a terminal/final event.
+        removeProgress();
+        restoreButton();
     } catch (error) {
-        const pending = document.getElementById("qaPending");
-
-        if (pending) pending.remove();
+        removeProgress();
+        restoreButton();
 
         qaThread().insertAdjacentHTML(
             "beforeend",
@@ -433,11 +534,75 @@ async function askQuestion(event) {
                 escapeHtml(error.message || "Something went wrong") +
                 "</div>"
         );
-    } finally {
-        submitButton.disabled = false;
-        submitButton.textContent = "Ask";
+
         scrollThread();
     }
+}
+
+/** Route one SSE progress envelope to the live-thread UI. */
+function onStreamEvent(event, ui) {
+    switch (event.event) {
+        case "retrieve":
+            ui.setLabel(
+                "Retrieving evidence \u2014 " +
+                methodLabel(event.method) +
+                " \u00b7 scope: " +
+                (event.scope_label || "(whole document)") +
+                " \u00b7 " +
+                event.evidence_count + " source" +
+                (event.evidence_count === 1 ? "" : "s")
+            );
+            break;
+
+        case "generate":
+            ui.addProgressLine(
+                "Composing answer with " + (event.model || "model")
+            );
+            ui.setLabel("Composing answer \u2026");
+            break;
+
+        case "validate":
+            ui.setLabel(
+                event.is_valid
+                    ? "Grounded \u2014 validation " +
+                      Math.round((event.score || 0) * 100) + "%"
+                    : "Validation failed (" +
+                      Math.round((event.score || 0) * 100) + "%)"
+            );
+            break;
+
+        case "decision":
+            if (event.action === "accept") {
+                ui.setLabel("Accepted \u2014 finalizing answer");
+            } else {
+                ui.setLabel(
+                    "Planning fix: " +
+                    String(event.action || "??").replace(/_/g, " ") +
+                    (event.next_scope_label
+                        ? " \u2192 " + event.next_scope_label
+                        : "")
+                );
+            }
+            break;
+
+        case "final":
+            ui.finish(event.response);
+            break;
+
+        case "error":
+            throw new Error(event.detail || "Question failed");
+    }
+}
+
+async function syncHistorySelect() {
+    if (!activeConversationId) return;
+
+    const select = document.getElementById("historySelect");
+
+    if (select.value === String(activeConversationId)) return;
+
+    await loadConversationHistory();
+    select.value = String(activeConversationId);
 }
 
 /* ---------------------------------------------------------

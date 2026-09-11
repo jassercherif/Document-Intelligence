@@ -36,6 +36,32 @@ _STRUCTURAL_QUESTION_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Questions that ask about the document AS A WHOLE rather than one
+# specific fact inside it ("summarize this", "what is it about",
+# "describe it"). These must be answered from breadth, never from a
+# single section -- the retry planner uses this to refuse descending
+# into (or staying stuck in) one section, and the validator uses it to
+# require the answer to cover the document's sections.
+_WHOLE_DOC_QUESTION_RE = re.compile(
+    r"\b(summariz\w*|summary|synth\w+|r[ée]sum\w+|overview|"
+    r"describe|d[ée]cris|about|overall|generalement|"
+    r"entier|whole\s+(document|content)|tout\s+(le\s+)?document|"
+    r"covers?|consist\w*\s+of|contain\w*|aborde|contenu|"
+    r"structur\w+)\b",
+    re.IGNORECASE,
+)
+
+
+def is_whole_document_question(question: str) -> bool:
+    """True when `question` asks about the document as a whole.
+
+    Single shared definition used by the retry planner (to keep broad
+    questions served at whole-document scope instead of one section)
+    and the answer validator (to require whole-document answers to
+    cover the document's sections).
+    """
+    return bool(_WHOLE_DOC_QUESTION_RE.search(question or ""))
+
 
 @dataclass(slots=True, frozen=True)
 class ConversationTurn:

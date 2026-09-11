@@ -172,6 +172,89 @@ class DocumentQAService:
 
         return outcome, conversation
 
+    async def ask_stream(
+        self,
+        *,
+        document_id: UUID,
+        question: str,
+        user: User,
+        conversation_id: UUID | None,
+    ):
+        """Like `ask` but yields per-stage progress events, ending with
+        a ``final`` event carrying the persisted conversation and the
+        buildable `AskResponse`.
+
+        The workflow's progress events are streamed through unchanged;
+        the terminal event is consumed here so the turn is persisted
+        before the response is finalized.
+        """
+
+        document = await self.document_repository.get_by_id_for_user(
+            document_id=document_id,
+            user_id=user.id,
+        )
+
+        if document is None:
+            raise DocumentNotReadyError("Document not found.")
+
+        if document.status != DocumentStatus.READY:
+            raise DocumentNotReadyError(
+                "Document is not ready for questions "
+                f"(status={document.status.value}); run "
+                "POST /documents/{id}/process first."
+            )
+
+        sections = await self.section_repository.list_for_document(
+            document_id
+        )
+
+        if not sections:
+            raise DocumentNotReadyError(
+                "Document has no processed sections; run "
+                "POST /documents/{id}/process first."
+            )
+
+        chunks = [to_indexed_chunk(section) for section in sections]
+        has_hierarchy = any(chunk.section_path for chunk in chunks)
+
+        conversation = None
+        if conversation_id is not None:
+            conversation = (
+                await self.conversation_repository
+                .get_by_id_for_user(
+                    conversation_id=conversation_id,
+                    user_id=user.id,
+                )
+            )
+
+        history = self._extract_history(
+            messages=(conversation.messages if conversation else None)
+            or [],
+            document_id=document_id,
+        )
+
+        async for event in self.workflow.stream(
+            chunks=chunks,
+            has_hierarchy=has_hierarchy,
+            question=question,
+            top_k=self._top_k,
+            history=history,
+        ):
+            if event["event"] == "final":
+                outcome = event["outcome"]
+                conversation = await self._persist_turn(
+                    conversation=conversation,
+                    document_id=document_id,
+                    user=user,
+                    outcome=outcome,
+                )
+                yield {
+                    **event,
+                    "conversation_id": conversation.id,
+                }
+            else:
+                yield event
+
     def _extract_history(
         self,
         *,
@@ -249,13 +332,24 @@ class DocumentQAService:
                     outcome.answer.insufficient_evidence
                 ),
                 "succeeded": outcome.succeeded,
-                # Citation summaries let the UI re-render chips when
-                # replaying past threads without re-running retrieval.
                 "citations": [
                     citation.model_dump(mode="json")
                     for citation in outcome.answer.citations
                 ],
                 "attempt_count": len(outcome.attempts),
+                "retrieval_method": (
+                    outcome.attempts[-1].method.value
+                    if outcome.attempts
+                    else "unknown"
+                ),
+                "section_scope": (
+                    " > ".join(
+                        outcome.attempts[-1].scope.section_path_prefix
+                    )
+                    or "(whole document)"
+                    if outcome.attempts
+                    else "(whole document)"
+                ),
                 "document_id": str(document_id),
             }
         )

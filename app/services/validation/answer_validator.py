@@ -11,6 +11,9 @@ from __future__ import annotations
 import re
 from difflib import SequenceMatcher
 
+from app.services.generation.prompt_rules import (
+    is_whole_document_question,
+)
 from app.services.generation.schemas import AnswerContract
 from app.services.retrieval.schemas import RetrievedChunk
 from app.services.validation.schemas import (
@@ -29,9 +32,30 @@ _QUOTE_MATCH_RATIO = 0.6
 _ERROR_PENALTY = 0.34
 _WARNING_PENALTY = 0.1
 
+# Whole-document answers must spread their citations across the
+# evidence's sections, not stack them on the single most similar one.
+# An answer that cites fewer than `_COVERAGE_MIN_FLOOR` sections, or
+# fewer than one third of the document's sections (whichever is
+# larger), is treated as an incomplete single-section answer. The
+# 1/3-of-sections rule tolerates legitimately partial follow-ups
+# ("what about his education and experience?" in a 5-section CV)
+# while still rejecting "the document is one big skills section".
+_COVERAGE_MIN_FLOOR = 2
+
 
 def _normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def _section_key(path: tuple[str, ...], fallback: str) -> str:
+    return " > ".join(path[:2]) if path else fallback
+
+
+def _required_cover_target(section_count: int) -> int:
+    if section_count <= _COVERAGE_MIN_FLOOR:
+        return section_count
+
+    return max(_COVERAGE_MIN_FLOOR, -(-section_count // 3))
 
 
 def _quote_is_grounded(quote: str, source_text: str) -> bool:
@@ -57,6 +81,8 @@ class AnswerValidator:
         self,
         answer: AnswerContract,
         evidence: list[RetrievedChunk],
+        question: str | None = None,
+        whole_document: bool = False,
     ) -> AnswerValidationResult:
         issues: list[AnswerValidationIssue] = []
 
@@ -76,12 +102,25 @@ class AnswerValidator:
             )
 
         if answer.insufficient_evidence:
-            # An honest "I don't know" is always valid, never
-            # penalized -- it is the correct output when the
-            # evidence genuinely does not support an answer.
-            return AnswerValidationResult(
-                is_valid=True, score=1.0, issues=issues
-            )
+            # An honest "I don't know" is a real judgment, not a
+            # terminal escape hatch. It is validated -- i.e. allowed
+            # to end the loop -- ONLY when the model actually saw
+            # grounded sources (evidence was retrieved) and wrote an
+            # articulated refusal.
+            #
+            # * No evidence retrieved + refusal  -> the refusal is
+            #   FORCED by the prompt ("no sources"), not a judgment.
+            #   Accepting it would silently hide a retrieval failure,
+            #   so it must feed the retry loop (narrow/widen scope,
+            #   switch strategy, switch model).
+            # * Empty answer + refusal             -> generation
+            #   failed (transport/parse error placeholders also land
+            #   here). Retrying with a different model is the correct
+            #   production response, not accepting an empty answer.
+            if evidence and answer.answer.strip():
+                return AnswerValidationResult(
+                    is_valid=True, score=1.0, issues=issues
+                )
 
         if not answer.answer.strip():
             issues.append(
@@ -147,6 +186,10 @@ class AnswerValidator:
                     )
                 )
 
+        self._check_whole_document_coverage(
+            answer, evidence, question, whole_document, issues
+        )
+
         error_count = sum(
             1
             for issue in issues
@@ -165,4 +208,76 @@ class AnswerValidator:
             is_valid=error_count == 0,
             score=round(score, 2),
             issues=issues,
+        )
+
+    @staticmethod
+    def _check_whole_document_coverage(
+        answer: AnswerContract,
+        evidence: list[RetrievedChunk],
+        question: str | None,
+        whole_document: bool,
+        issues: list[AnswerValidationIssue],
+    ) -> None:
+        """Require whole-document answers to be broad, not single-section.
+
+        The classic failure this defends against: a document with
+        sections Skills / Education / Experience where the model
+        stacks every citation on the Skills chunk, so the grounded,
+        "citation-valid" answer silently ignores the rest of the
+        document. It is pointless only when the question itself is
+        NOT a whole-document question, when the question is missing
+        (validator called by tests without one), or when the document
+        has fewer than two distinguishable sections.
+        """
+        if not whole_document or not answer.citations:
+            return
+
+        if not question or not is_whole_document_question(question):
+            return
+
+        unlabeled = "(unnamed section)"
+
+        evidence_sections: list[str] = []
+        for chunk in evidence:
+            section = _section_key(chunk.chunk.section_path, unlabeled)
+            if section not in evidence_sections:
+                evidence_sections.append(section)
+
+        if len(evidence_sections) < 2:
+            return
+
+        cited_sections: list[str] = []
+        for citation in answer.citations:
+            if not (1 <= citation.source_id <= len(evidence)):
+                continue
+            section = _section_key(
+                evidence[citation.source_id - 1].chunk.section_path,
+                unlabeled,
+            )
+            if section not in cited_sections:
+                cited_sections.append(section)
+
+        required = _required_cover_target(len(evidence_sections))
+        covered = len(cited_sections)
+
+        if covered >= required:
+            return
+
+        issues.append(
+            AnswerValidationIssue(
+                code=(
+                    AnswerValidationIssueCode
+                    .WHOLE_DOCUMENT_COVERAGE_MISMATCH
+                ),
+                message=(
+                    "The question asks about the whole document but "
+                    "the answer cites only "
+                    f"{covered} of the {len(evidence_sections)} "
+                    "sections found in the evidence "
+                    f"({', '.join(evidence_sections)}); a complete "
+                    "answer must cover at least "
+                    f"{required} of them, not a single section."
+                ),
+                severity=AnswerValidationSeverity.ERROR,
+            )
         )
